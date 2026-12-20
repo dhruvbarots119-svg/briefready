@@ -86,11 +86,11 @@ button:disabled {
 }
 .grow-field > textarea {
   background: transparent;
-  border-color: var(--color-line);
+  border-color: var(--color-edge);
   transition: border-color 150ms, background-color 150ms;
 }
 .grow-field > textarea:hover {
-  border-color: var(--color-edge);
+  border-color: var(--color-ink);
 }
 .grow-field > textarea:focus {
   background: var(--color-sheet);

@@ -89,7 +89,7 @@ export function Section({ id, title, intro, actions, children }: { id: string; t
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="rounded-xl border border-line bg-sheet">
       <div className="flex flex-wrap items-start justify-between gap-3 px-4 pt-5 pb-4 sm:px-6">
-        <div className="max-w-[60ch]">
+        <div className="min-w-0 flex-1 basis-60">
           <h2 id={`${id}-title`} className="text-lg font-bold">{title}</h2>
           {intro && <p className="mt-1 text-sm text-soft">{intro}</p>}
         </div>

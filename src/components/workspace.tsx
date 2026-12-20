@@ -117,7 +117,7 @@ export function Workspace() {
                 <button type="submit" disabled={pending} className="inline-flex min-h-11 items-center justify-center rounded-lg bg-mark px-5 font-bold text-brand-deep transition-colors hover:bg-[#ffe08a] focus-visible:outline-white disabled:bg-[#c9d2df]">
                   {pending ? "Reviewing…" : "Review request"}
                 </button>
-                <span id="request-count" className="text-sm text-[#d3dcec] tabular-nums">{text.length.toLocaleString("en-IN")} of {MAX_REQUEST.toLocaleString("en-IN")} characters</span>
+                <span id="request-count" className="text-sm text-[#d3dcec]">{text.length.toLocaleString("en-IN")} of {MAX_REQUEST.toLocaleString("en-IN")} characters</span>
               </div>
               <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Sample requests">
                 <span className="mr-1 text-sm text-[#d3dcec]">Or try a sample:</span>
@@ -153,7 +153,7 @@ export function Workspace() {
           </div>
         </div>
 
-        <div className="sticky top-0 z-20 mt-4 border-y border-line bg-sheet">
+        <div className="z-20 mt-4 md:sticky md:top-0 border-y border-line bg-sheet">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 px-4 sm:px-6">
             <nav aria-label="Review sections" className="-ml-2 hidden md:block">
               <ul className="flex">
@@ -281,6 +281,16 @@ export function Workspace() {
           </div>
         </div>
       </main>
+
+      <footer className="border-t border-line bg-sheet">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-6 text-sm text-soft sm:px-6">
+          <p>BriefReady doesn’t save requests. A refresh clears your edits, so copy your brief first.</p>
+          <p>
+            Built with Claude Code for CodeUnited India 2026.{" "}
+            <a href="https://github.com/dhruvbarots119-svg/briefready" className="font-semibold text-brand underline underline-offset-4">Source and README on GitHub</a>
+          </p>
+        </div>
+      </footer>
     </>
   );
 }
