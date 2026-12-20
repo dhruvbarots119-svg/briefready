@@ -104,7 +104,7 @@ export function Workspace() {
       <main className="flex grow flex-col px-5 sm:px-8">
         {(phase === "idle" || phase === "folding") && (
           <div className="my-auto py-8 text-center sm:py-10">
-            <h1 className="mx-auto mb-8 text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] text-balance sm:text-[2.75rem]">“Make it pop” is not a brief.</h1>
+            <h1 className="mx-auto mb-8 text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] text-balance sm:text-[2.75rem]">Your client said what?</h1>
             <Compose value={text} onChange={(v) => { setText(v); setError(""); }} onSubmit={send} error={error} onError={setError} folding={phase === "folding"} inputRef={input} />
             {doc && phase === "idle" && <button type="button" className={button.text} onClick={() => { setText(doc.request); setPhase("done"); }}><Icon name="reset" /> Go back to my last reply</button>}
           </div>
