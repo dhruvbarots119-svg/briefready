@@ -108,7 +108,7 @@ export function Wordmark({ small = false }: { small?: boolean }) {
   }, []);
 
   return (
-    <p className={`mx-auto w-full ${small ? "max-w-[26rem]" : "max-w-[44rem]"}`}>
+    <p className={`mx-auto w-full transition-[max-width] duration-500 ease-settle ${small ? "max-w-[26rem]" : "max-w-[44rem]"}`}>
       <span className="sr-only">{NAME}</span>
       <canvas ref={canvas} aria-hidden="true" className="block aspect-[416/96] w-full" />
     </p>

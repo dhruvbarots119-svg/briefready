@@ -99,7 +99,7 @@ export function Workspace() {
     <div className="flex min-h-svh flex-col">
       <Sky mood={phase === "working" ? "working" : phase === "done" ? "done" : "idle"} />
       <PlanePointer />
-      <header className="px-2 pt-6 sm:px-5"><Wordmark small={phase === "done"} /></header>
+      <header className="px-2 pt-6 sm:px-5"><Wordmark small={phase === "working" || phase === "done"} /></header>
 
       <main className="flex grow flex-col px-5 sm:px-8">
         {(phase === "idle" || phase === "folding") && (
@@ -111,7 +111,7 @@ export function Workspace() {
         )}
         {phase === "working" && (
           <div className="m-auto py-24 text-center" role="status">
-            <p key={stage} className="reveal rounded-2xl bg-paper px-5 py-2 text-2xl font-normal tracking-[-0.03em] sm:text-3xl">{STAGES[stage]}…</p>
+            <p key={stage} className="reveal text-xl font-normal tracking-[-0.03em] sm:text-3xl">{STAGES[stage]}…</p>
           </div>
         )}
         {phase === "done" && doc && <Results key={doc.key} doc={doc} setDoc={(patch) => setDoc((d) => d && { ...d, ...patch })} onBack={back} />}

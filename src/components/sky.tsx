@@ -6,6 +6,7 @@ import { calmMotion, cellFont, drawPlane, fit, turn, type Tone } from "./plane";
 export type Mood = "idle" | "working" | "done";
 const TILE = 8;
 const COMPACT = 1100;
+const QUARTER = Math.PI / 2;
 
 interface Plane { home: [number, number]; small: [number, number] | null; rest: number; size: number; tone: Tone; x: number; y: number; angle: number; trail: [number, number, number][] }
 const FLEET: Omit<Plane, "x" | "y" | "angle" | "trail">[] = [
@@ -15,7 +16,7 @@ const FLEET: Omit<Plane, "x" | "y" | "angle" | "trail">[] = [
   { home: [0.86, 0.75], small: [0.84, 0.96], rest: -2.5, size: 68, tone: "gold" },
 ];
 
-/** Planes drift around the page, dodge the pointer and race in a circle while a message is being read. */
+/** Planes drift around the page, dodge the pointer and circle the status text while a message is being read. */
 export function Sky({ mood }: { mood: Mood }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const moodRef = useRef(mood);
@@ -30,7 +31,7 @@ export function Sky({ mood }: { mood: Mood }) {
     const el = canvas.current;
     if (!el) return;
     const calm = calmMotion(), font = cellFont();
-    let w = 0, h = 0, frame = 0, mx = -999, my = -999;
+    let w = 0, h = 0, frame = 0, began = 0, mx = -999, my = -999;
     let ctx: CanvasRenderingContext2D | null = null;
     const planes: Plane[] = FLEET.map((p) => ({ ...p, x: 0, y: 0, angle: p.rest, trail: [] }));
     const spot = (p: Plane) => (w < COMPACT ? p.small : p.home);
@@ -43,19 +44,38 @@ export function Sky({ mood }: { mood: Mood }) {
         const [u, v] = spot(p) ?? p.home;
         Object.assign(p, { x: u * w, y: v * h, angle: p.rest, trail: [] });
       }
+      // Planes with no place on a small screen wait just outside it, one on each side.
+      planes.filter((p) => !spot(p)).forEach((p, i) => Object.assign(p, { x: i ? w + 90 : -90, y: h * 0.27 }));
+    };
+    /** The ring sits around the status text, which is centred in the main area. */
+    const ringAround = () => {
+      const box = document.querySelector("main")?.getBoundingClientRect();
+      const top = box?.top ?? 0, tall = box?.height ?? h;
+      return { cx: w / 2, cy: top + tall / 2, rx: Math.min(w * 0.39, 280), ry: Math.max(90, Math.min(170, tall / 2 - 50)) };
+    };
+    /** Evenly spaced places on the ring, each given to the nearest plane so that none cross. */
+    const slots = new Map<Plane, number>();
+    const lineUp = ({ cx, cy }: { cx: number; cy: number }) => {
+      const order = planes.map((p) => ({ p, a: Math.atan2(p.y - cy, p.x - cx) })).sort((m, n) => m.a - n.a);
+      const base = order.reduce((sum, { a }, k) => sum + a - k * QUARTER, 0) / order.length;
+      order.forEach(({ p }, k) => slots.set(p, base + k * QUARTER));
     };
     const step = (t: number) => {
       if (!ctx) return;
       ctx.clearRect(0, 0, w, h);
       const racing = moodRef.current === "working" && !calm;
+      const ring = racing ? ringAround() : null;
+      if (ring && !began) { began = t; lineUp(ring); }
+      if (!ring) began = 0;
+      const small = w < 700, scale = small ? (racing ? 0.5 : 0.75) : racing ? 0.85 : 1, tile = small && racing ? 5 : TILE;
       planes.forEach((p, i) => {
         const at = spot(p);
         if (!racing && (!at || (w < COMPACT && moodRef.current !== "idle"))) return;
         let tx: number, ty: number;
-        if (racing) {
-          const a = t / 620 + (i * Math.PI) / 2;
-          tx = w / 2 + Math.cos(a) * Math.min(w * 0.36, 230);
-          ty = h * 0.46 + Math.sin(a) * Math.min(h * 0.26, 160);
+        if (ring) {
+          const a = slots.get(p)! + (t - began) / 800;
+          tx = ring.cx + Math.cos(a) * ring.rx;
+          ty = ring.cy + Math.sin(a) * ring.ry;
         } else {
           const k = calm ? 0 : t / 5200 + i * 2;
           tx = at![0] * w + Math.cos(k) * 30;
@@ -78,7 +98,7 @@ export function Sky({ mood }: { mood: Mood }) {
           ctx!.fillRect(Math.round(a / TILE) * TILE + 3, Math.round(b / TILE) * TILE + 3, 2, 2);
         }
         ctx!.globalAlpha = 1;
-        drawPlane(ctx!, { x: p.x, y: p.y, angle: p.angle, size: p.size * (w < 700 ? 0.75 : 1), tile: TILE, tone: p.tone, font });
+        drawPlane(ctx!, { x: p.x, y: p.y, angle: p.angle, size: p.size * scale, tile, tone: p.tone, font });
       });
     };
     const loop = (t: number) => {
