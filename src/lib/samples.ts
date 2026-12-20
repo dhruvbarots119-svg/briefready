@@ -1,3 +1,5 @@
+import type { Question } from "./engine/types";
+
 export interface Sample { id: string; title: string; text: string }
 
 export const SAMPLES: Sample[] = [
@@ -22,3 +24,13 @@ export const GHOSTS = [
   "Hi! I need an online shop for my bakery. Something clean and modern. Can you finish it soon? Please keep it cheap.",
   "Our clinic needs a booking app. Patients should pay online and get reminders. How much will it cost?",
 ];
+
+/** A believable reply to the example, so the whole job can be tried without a real client. */
+const SAMPLE_ANSWERS: Record<Question["field"], string> = {
+  deadline: "14 February 2027", features: "Order cakes online and choose a pickup time", pages: "Home, menu, gallery and contact",
+  budget: "₹60,000", project: "A website", payments: "UPI and cards through Razorpay", content: "My sister will send everything by 10 January 2027",
+  decider: "I approve everything, usually the same day", done: "When a customer can place and pay for an order", integrations: "Not sure yet, let me check",
+  hosting: "We own the domain, please set up hosting", exclusions: "No blog for now", goal: "Take 20 orders a week online instead of by phone",
+  audience: "Local customers ordering on their phones", design: "Something like theobroma.in, I like the big photos", extra: "Happy to go with what you suggest",
+};
+export const sampleReply = (questions: Question[]) => questions.map((q, i) => `${i + 1}. ${SAMPLE_ANSWERS[q.field]}`).join("\n");

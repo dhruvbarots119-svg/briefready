@@ -17,7 +17,7 @@ const chance = (i: number, j: number, lap: number) => {
  * The name in solid, crisp letters so it reads at a glance, with typed characters set inside them.
  * A yellow ripple passes through, reshuffles the characters and shakes a few tiles loose.
  */
-export function Wordmark({ small = false }: { small?: boolean }) {
+export function Wordmark({ size }: { size: "large" | "medium" | "small" }) {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -108,7 +108,7 @@ export function Wordmark({ small = false }: { small?: boolean }) {
   }, []);
 
   return (
-    <p className={`mx-auto w-full transition-[max-width] duration-500 ease-settle ${small ? "max-w-[26rem]" : "max-w-[44rem]"}`}>
+    <p className={`mx-auto w-full transition-[max-width] duration-500 ease-settle ${{ large: "max-w-[44rem]", medium: "max-w-[26rem]", small: "max-w-[15rem] sm:max-w-[18rem]" }[size]}`}>
       <span className="sr-only">{NAME}</span>
       <canvas ref={canvas} aria-hidden="true" className="block aspect-[416/96] w-full" />
     </p>

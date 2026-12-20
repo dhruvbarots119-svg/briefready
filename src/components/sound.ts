@@ -1,4 +1,4 @@
-/** Every sound is synthesised in the browser, so there are no audio files to load. */
+/** The bot's voice is a handful of tiny recorded clips. Pops and chimes are synthesised in the browser. */
 const KEY = "briefready-muted";
 let audio: AudioContext | undefined, out: GainNode | undefined;
 let muted: boolean | undefined;
@@ -48,57 +48,53 @@ function note(from: number, to: number, at: number, length: number, level = 1, t
   osc.stop(t + length + 0.02);
 }
 
-/** A small robot voice: a buzz shaped by two filters that glide from "ha" to "ee", so it says "hii". */
-function hii() {
+/** Clips load once sound is first allowed, so they never slow the page down. */
+const LINES = ["hii", "done", "gotit", "yay", "oops", "hey", "copied"] as const;
+type Line = (typeof LINES)[number];
+const clips = new Map<Line, Promise<AudioBuffer | null>>();
+let speaking: AudioBufferSourceNode | undefined;
+const clip = (ac: AudioContext, name: Line) => {
+  let found = clips.get(name);
+  if (!found) {
+    found = fetch(`/voice/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => ac.decodeAudioData(b)).catch(() => { clips.delete(name); return null; });
+    clips.set(name, found);
+  }
+  return found;
+};
+
+async function speak(name: Line) {
   const r = ready();
   if (!r) return;
-  const [ac, dest] = r, t = ac.currentTime + 0.02, end = t + 0.62;
-  const breath = ac.createBufferSource(), noise = ac.createBuffer(1, ac.sampleRate * 0.1, ac.sampleRate), data = noise.getChannelData(0);
-  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-  breath.buffer = noise;
-  const air = ac.createGain();
-  air.gain.value = 0.16;
-  breath.connect(air).connect(dest);
-  breath.start(t);
-
-  const voice = ac.createOscillator(), shape = ac.createGain();
-  voice.type = "sawtooth";
-  voice.frequency.setValueAtTime(260, t + 0.05);
-  voice.frequency.linearRampToValueAtTime(400, t + 0.26);
-  voice.frequency.linearRampToValueAtTime(340, end);
-  shape.gain.setValueAtTime(0.0001, t + 0.04);
-  shape.gain.exponentialRampToValueAtTime(1.1, t + 0.1);
-  shape.gain.setValueAtTime(1.1, t + 0.42);
-  shape.gain.exponentialRampToValueAtTime(0.0001, end);
-  for (const [a, b, level] of [[800, 320, 1], [1250, 2500, 0.8]]) {
-    const filter = ac.createBiquadFilter(), part = ac.createGain();
-    filter.type = "bandpass";
-    filter.Q.value = 6;
-    filter.frequency.setValueAtTime(a, t + 0.08);
-    filter.frequency.exponentialRampToValueAtTime(b, t + 0.28);
-    part.gain.value = level;
-    voice.connect(filter).connect(part).connect(shape);
-  }
-  shape.connect(dest);
-  voice.start(t + 0.04);
-  voice.stop(end + 0.02);
+  const [ac, dest] = r, asked = performance.now();
+  LINES.forEach((l) => void clip(ac, l));
+  const buffer = await clip(ac, name);
+  // A line that arrives late would no longer match what the bot is doing.
+  if (!buffer || isMuted() || performance.now() - asked > 1500) return;
+  try { speaking?.stop(); } catch { /* Already finished. */ }
+  const voice = ac.createBufferSource(), level = ac.createGain();
+  voice.buffer = buffer;
+  // No two lines come out exactly the same.
+  voice.playbackRate.value = 0.97 + Math.random() * 0.06;
+  level.gain.value = 1.9;
+  voice.connect(level).connect(dest);
+  voice.start();
+  speaking = voice;
 }
 
+const chime = () => [784, 1047, 1319].forEach((f, i) => note(f, f, i * 0.07, 0.32, 0.16));
+
 export const SOUNDS = {
-  pop: () => note(320, 920, 0, 0.09, 0.55),
-  tap: () => note(260, 520, 0, 0.06, 0.22),
-  hii,
-  think: () => { note(520, 700, 0, 0.07, 0.3, "triangle"); note(760, 600, 0.1, 0.07, 0.3, "triangle"); },
-  hmm: () => { note(230, 190, 0, 0.16, 0.5, "triangle"); note(200, 290, 0.17, 0.2, 0.5, "triangle"); },
-  tada: () => {
-    [523, 659, 784, 1047].forEach((f, i) => note(f, f * 1.01, i * 0.08, i === 3 ? 0.5 : 0.14, 0.55, "triangle"));
-    note(300, 1000, 0.24, 0.1, 0.6);
-    note(420, 1300, 0.33, 0.09, 0.45);
-  },
-  happy: () => { note(660, 880, 0, 0.09, 0.4, "triangle"); note(880, 1180, 0.1, 0.13, 0.4, "triangle"); },
-  oops: () => { note(330, 290, 0, 0.15, 0.5, "triangle"); note(240, 160, 0.16, 0.26, 0.5, "triangle"); },
-  grr: () => { note(120, 90, 0, 0.3, 0.3, "sawtooth"); },
-  wobble: () => { [500, 380, 520, 340].forEach((f, i) => note(f, f * 0.8, i * 0.09, 0.1, 0.35, "triangle")); },
+  pop: () => note(320, 920, 0, 0.09, 0.4),
+  tap: () => note(260, 520, 0, 0.06, 0.12),
+  chime,
+  hii: () => void speak("hii"),
+  hmm: () => { note(300, 280, 0, 0.14, 0.2); note(290, 420, 0.15, 0.2, 0.2); },
+  hey: () => void speak("hey"),
+  yay: () => void speak("yay"),
+  gotit: () => void speak("gotit"),
+  copied: () => void speak("copied"),
+  oops: () => void speak("oops"),
+  done: () => { chime(); void speak("done"); },
 };
 export type SoundName = keyof typeof SOUNDS;
 export const play = (name: SoundName) => SOUNDS[name]();

@@ -26,22 +26,25 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
 2. Select **Try an example**, or paste a client's message and select **Get my questions**.
-3. **Ask:** your reply is ready to send. Edit any line, then select **Copy this reply** or **Send on WhatsApp**.
-4. **Answers:** see the original message with highlights beside everything still undecided. When the client replies, type each answer and press Enter. The questions and brief update.
-5. **Brief:** copy or send the draft brief and deliverables checklist.
+3. Your questions are ready to send. Edit any line, then select **Copy message** or **WhatsApp**.
+4. When the client replies, paste their whole message. In an example, select **Use a sample reply**. The answers are sorted into the brief.
+5. Send the follow-up it writes for anything still open. When everything is confirmed, send the finished brief.
 
 ## Features
 
 - **A finished reply.** The questions come wrapped in a short message, ready to paste. It can be read aloud, and you can dictate the client's message in browsers that support it.
-- **A plain verdict.** "This client left out 9 of 14 things you need to know", with each detail marked confirmed, unclear or missing.
+- **Paste the reply, get the brief.** Answers can be numbered, one per line or ordinary sentences. An answer such as "not sure yet" or "around ₹50,000" stays Unclear, and anything that can't be placed is shown to you. One click undoes it.
+- **Follow-ups that shrink.** Each round asks only what is still open.
+- **Always a next step.** The robot says what is missing and what to do now: send, wait, follow up or share the brief.
+- **Saved projects.** Clients can take days to reply, so each project is saved in the browser and survives a refresh. Deleting one can be undone.
 - **Original beside the review.** Cited phrases are highlighted in the request, and each links to its point and back.
 - **Confirmed, Unclear and Missing points.** Confirmed and Unclear points found by the rules cite the exact words from the request.
 - **Vague terms.** Words such as "modern", "clean", "ASAP" and "cheap" are flagged, each with the reason it is vague.
 - **Open decisions.** Pages, features, content owner, deadline, budget, design references, hosting and domain, payments, definition of done, decision-maker and third-party systems, plus project type, goal and audience.
-- **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed".
+- **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed". Copy it, send it on WhatsApp or save it as a PDF.
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
-- **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit** beside their message loads it back into the box.
-- **A robot that reacts.** It watches you type, raises an eyebrow at vague words, shows what it is checking while it works and celebrates when the reply is ready. Its sounds can be turned off, and it stays still if the device asks for reduced motion.
+- **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit message** loads the request back into the box.
+- **A robot that reacts.** It watches you type, raises an eyebrow at vague words, shows that it is thinking while it works and celebrates when the questions are ready. Its voice can be turned off, and it stays still if the device asks for reduced motion.
 - **Cautious by design.** "Maybe a blog" is Unclear. "We don't need login" goes to Out of scope. "03/04/2027" is Unclear because it reads two ways. "Around ₹50,000" is not treated as an agreed budget.
 
 ## How it works
@@ -59,6 +62,9 @@ flowchart TD
     F -- No --> G[Downgrade to Unclear]
     G --> H
     H --> I[Brief, checklist, decisions, questions]
+    I --> J[Client's reply]
+    J --> K[Match answers to the questions asked]
+    K --> H
 ```
 
 **The rules engine always runs.** It splits the request into clauses and keeps character positions, so each quote is a real slice of the original text. Each clause is checked for tentative wording ("maybe", "ideally"), negatives ("we don't need") and descriptions of how things work today.
@@ -78,11 +84,12 @@ flowchart TD
 | Vitest 5 | Tests |
 | ESLint with `eslint-config-next` | Linting |
 | Instrument Sans and Geist Mono (SIL Open Font License), through `next/font` | Typefaces, served from the app itself |
-| Canvas 2D, Web Audio, Web Speech and Clipboard browser APIs | Robot, planes and pointer, sound effects (no audio files), dictation and reading aloud, copying |
+| Canvas 2D, Web Audio, Web Speech and Clipboard browser APIs | Robot, planes and pointer, sound effects, dictation and reading aloud, copying |
 | Gemini API (optional, called over REST, no SDK) | Extra extraction |
+| Kokoro-82M, through `kokoro-js` (Apache 2.0) | Generated the robot's seven voice clips before release. It isn't part of the app. |
 | Vercel | Hosting |
 
-There is no database and there are no accounts.
+There is no database and there are no accounts. Projects are kept in the browser's local storage.
 
 ## AI disclosure
 
@@ -91,11 +98,11 @@ There is no database and there are no accounts.
 
 ## Privacy and limits
 
-- Requests aren't saved or logged by the app. If a Gemini key is set, the request text is sent to Google's Gemini API.
+- The server doesn't save or log requests. Projects are stored only in the browser you use, so clearing its data deletes them and they don't follow you to another device. If a Gemini key is set, the request text is sent to Google's Gemini API.
 - Requests are limited to 5,000 characters and 20 reviews a minute per IP address. The rate limit is held in memory on each server instance, so it deters abuse but isn't a hard cap.
 - The rules are written for English and read common phrasings. Unusual wording can be missed, so check the draft before you send it.
 - **Speak** uses the browser's own speech recognition. Some browsers, including Chrome, send the audio to their maker to turn it into text.
-- Edits are lost when the page is refreshed.
+- The latest 40 projects are kept. Running another example replaces the last one.
 
 ## Run it yourself
 
@@ -120,14 +127,15 @@ npm test
 npm run build
 ```
 
-The tests cover vague-term detection, word-for-word quotes, missing fields, dates and budgets, tentative and negative wording, the confirmed-only brief, question order and count, the AI quote check, fallback for six kinds of AI failure, input validation and the rate limit. AI tests use a stand-in for Gemini and make no network calls.
+The tests cover vague-term detection, word-for-word quotes, missing fields, dates and budgets, tentative and negative wording, the confirmed-only brief, question order and count, the AI quote check, fallback for six kinds of AI failure, input validation, the rate limit, sorting client replies and loading saved projects. AI tests use a stand-in for Gemini and make no network calls.
 
 ## Project layout
 
 ```
 src/app/               page and /api/analyze route
 src/components/        interface
-src/lib/engine/        rules engine, brief, questions and Markdown
+src/lib/engine/        rules engine, reply sorting, brief, questions and Markdown
+src/lib/projects.ts    projects saved in the browser
 src/lib/ai/            Gemini call and the quote check
 src/lib/review.ts      rules first, then AI, with fallback
 tests/                 Vitest tests

@@ -31,7 +31,7 @@ export interface Point {
   start?: number;
   /** Why this status was given. */
   note: string;
-  source: "rules" | "ai" | "user";
+  source: "rules" | "ai" | "user" | "reply";
 }
 
 export interface VagueFlag {

@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from "react";
 import type { Status } from "@/lib/engine/types";
 import { react } from "./signals";
 
-type IconName = "check" | "question" | "copy" | "plus" | "close" | "reset" | "chevron" | "arrow" | "mic" | "send" | "listen" | "muted" | "paste" | "find";
+type IconName = "check" | "question" | "copy" | "plus" | "close" | "reset" | "chevron" | "arrow" | "mic" | "send" | "listen" | "muted" | "paste" | "find" | "trash" | "back" | "print";
 const PATHS: Record<IconName, ReactNode> = {
   check: <path d="m3.8 8.4 2.8 2.8 5.6-6.4" />,
   question: <path d="M5.9 6.1a2.1 2.1 0 1 1 3.2 1.8C8.3 8.4 8 8.8 8 9.6M8 12v.1" />,
@@ -19,6 +19,9 @@ const PATHS: Record<IconName, ReactNode> = {
   muted: <path d="M2.5 6.5v3h2.7L8.5 12V4L5.2 6.5zM11 6.2l3 3.6M14 6.2l-3 3.6" />,
   paste: <path d="M6 2.5h4v2H6zM10 3.5h2.5v10h-9v-10H6M6 8h4M6 10.5h2.5" />,
   find: <path d="M11.2 7.1a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0ZM10.2 10.2l3.3 3.3" />,
+  trash: <path d="M3 4.5h10M6.5 4.5v-2h3v2M4.5 4.5l.6 9h5.8l.6-9M6.8 7v4M9.2 7v4" />,
+  back: <path d="M13 8H3M7 4 3 8l4 4" />,
+  print: <path d="M4.5 6V2.5h7V6M4.5 11.5h-2V6h11v5.5h-2M4.5 9.5h7v4h-7z" />,
   arrow: <path d="M3 8h10M9 4l4 4-4 4" />,
 };
 
@@ -84,13 +87,14 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ label, text, tone = "solid" }: { label: string; text: () => string; tone?: "solid" | "soft" | "mark" }) {
+export function CopyButton({ label, text, tone = "solid", onCopied }: { label: string; text: () => string; tone?: "solid" | "soft" | "mark"; onCopied?: () => void }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const onClick = async () => {
     const ok = await copyText(text());
     setState(ok ? "done" : "failed");
-    react(ok ? { face: "love", ms: 1800, say: "Copied!", sound: "happy" } : { face: "sad", ms: 1800, sound: "oops" });
+    react(ok ? { face: "love", ms: 1800, say: "Copied!", sound: "copied" } : { face: "sad", ms: 1800, sound: "oops" });
+    if (ok) onCopied?.();
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState("idle"), 2500);
   };

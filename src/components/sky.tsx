@@ -70,7 +70,8 @@ export function Sky({ mood }: { mood: Mood }) {
       const small = w < 700, scale = small ? (racing ? 0.5 : 0.75) : racing ? 0.85 : 1, tile = small && racing ? 5 : TILE;
       planes.forEach((p, i) => {
         const at = spot(p);
-        if (!racing && (!at || (w < COMPACT && moodRef.current !== "idle"))) return;
+        // Planes would only peek out between the panels while someone is working.
+        if (!racing && (!at || moodRef.current === "done" || (w < COMPACT && moodRef.current !== "idle"))) return;
         let tx: number, ty: number;
         if (ring) {
           const a = slots.get(p)! + (t - began) / 800;

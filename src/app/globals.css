@@ -41,8 +41,10 @@ body {
   border-radius: 6px;
 }
 /* The heading takes focus from script, and the message sheet shows its own focus border. */
-#result-title:focus-visible,
-#request:focus-visible {
+#guide:focus-visible,
+#sorted:focus-visible,
+#request:focus-visible,
+#their-reply:focus-visible {
   outline: none;
 }
 
@@ -110,25 +112,6 @@ label:has(input) {
 .grow-field.boxed > textarea {
   background: var(--color-paper);
   border-color: var(--color-edge);
-}
-
-/* An answer box on the answers screen. Filled ones turn solid, like a tick. */
-.answer {
-  position: relative;
-}
-.answer > textarea,
-.answer::after {
-  padding: 0.5625rem 2.25rem 0.5625rem 0.875rem;
-  border-radius: 12px;
-}
-.answer > textarea {
-  background: var(--color-mist);
-  border-color: #dcdcdc;
-}
-.answer.answered > textarea {
-  background: var(--color-mark-soft);
-  border-color: var(--color-mark);
-  font-weight: 500;
 }
 
 /* Each highlight differs by line as well as fill, so colour is never the only cue. */
@@ -217,6 +200,11 @@ a.hl-active:hover {
     0 5px 0 #fff,
     0 6px 0 #d2d2d2,
     0 18px 30px -14px rgb(0 0 0 / 0.3);
+}
+
+/* The brief is the same paper, laid flat. */
+.paper {
+  border-radius: 1.125rem;
 }
 
 /* Sending folds the page into a plane and throws it. */
@@ -321,5 +309,36 @@ a.hl-active:hover {
   }
   .press:active {
     transform: none;
+  }
+}
+
+/* "PDF" prints the brief and nothing else. */
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  body {
+    background: none;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body * {
+    visibility: hidden;
+  }
+  #brief,
+  #brief * {
+    visibility: visible;
+  }
+  #brief {
+    position: absolute;
+    inset: 0 0 auto;
+    box-shadow: none;
+  }
+  #brief .no-print,
+  #brief button[aria-label^="Remove"] {
+    display: none;
+  }
+  #brief li {
+    break-inside: avoid;
   }
 }

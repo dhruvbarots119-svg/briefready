@@ -20,7 +20,7 @@ export const analysisSchema = z.object({
   points: z.array(z.object({
     id: z.string(), field, label: z.string(), status, detail: z.string(),
     quote: z.string().optional(), start: z.number().optional(), note: z.string(),
-    source: z.enum(["rules", "ai", "user"]),
+    source: z.enum(["rules", "ai", "user", "reply"]),
   })),
   vague: z.array(z.object({ id: z.string(), quote: z.string(), start: z.number(), why: z.string() })),
   engine: z.enum(["rules", "rules+ai"]),
@@ -41,3 +41,21 @@ export const aiSchema = z.object({
   })).max(20),
 });
 export type AiOutput = z.infer<typeof aiSchema>;
+
+/** A saved project. Anything on the device that doesn't match this is ignored, never trusted. */
+const question = z.object({ id: z.string(), field: z.union([field, z.literal("extra")]), text: z.string() });
+export const projectSchema = analysisSchema.extend({
+  id: z.string().min(1),
+  title: z.string(),
+  updated: z.number(),
+  example: z.boolean(),
+  intro: z.string(),
+  /** The questions as they were last sent, so "1." in a reply means the right one. */
+  asked: z.array(question).optional(),
+  waiting: z.boolean(),
+  rounds: z.array(z.object({ asked: z.array(question), reply: z.string(), settled: z.array(z.string()), unclear: z.array(z.string()), loose: z.array(z.string()) })),
+  whys: z.partialRecord(field, z.string()),
+  questions: z.array(question).optional(),
+  deliverables: z.array(z.object({ id: z.string(), text: z.string(), resolved: z.boolean(), done: z.boolean().optional() })).optional(),
+});
+export type Project = z.infer<typeof projectSchema>;

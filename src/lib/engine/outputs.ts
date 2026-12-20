@@ -135,6 +135,8 @@ export function questionsToMarkdown(questions: Question[]): string {
 
 export const REPLY_INTRO = "Hi! Thanks for your message. Before I give you a price, I have a few quick questions:";
 
+export const FOLLOW_UP_INTRO = "Thank you, that helps! A few things are still open before I can give you a price:";
+
 /** The finished message a freelancer can paste straight into a chat or email. */
 export function replyText(questions: Question[], intro = REPLY_INTRO): string {
   return [intro.trim(), questionsToMarkdown(questions), "Thank you!"].filter(Boolean).join("\n\n");

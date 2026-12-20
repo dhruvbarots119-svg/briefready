@@ -15,12 +15,11 @@ const THINKING: FaceName[] = ["read", "date", "budget", "write"];
 
 /** What the bot does when someone pokes it. */
 const POKES: Reaction[] = [
-  { face: "wink", ms: 1500, say: "hey ;)", sound: "happy" },
-  { face: "love", ms: 1700, say: "aww", sound: "happy" },
-  { face: "angry", ms: 1500, say: "oi!", sound: "grr" },
-  { face: "cool", ms: 1900, say: "easy.", sound: "happy" },
-  { face: "dizzy", ms: 1600, say: "woah", sound: "wobble" },
-  { face: "star", ms: 1700, say: "wow", sound: "tada" },
+  { face: "wink", ms: 1500, say: "Hey!", sound: "hey" },
+  { face: "love", ms: 1700, say: "aww" },
+  { face: "dizzy", ms: 1600, say: "Uh oh", sound: "oops" },
+  { face: "cool", ms: 1900, say: "easy." },
+  { face: "star", ms: 1700, say: "Yay!", sound: "yay" },
 ];
 
 type Spot = [number, number];
@@ -290,7 +289,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
   }
 
   return (
-    <div ref={holder} className={`relative mx-auto ${small ? "w-38" : "w-54 sm:w-69"}`}>
+    <div ref={holder} className={`relative ${small ? "shrink-0" : "mx-auto"} ${small ? "w-32" : "w-54 sm:w-69"}`}>
       <button type="button" onClick={poke} aria-label="Poke the bot" data-quiet className="block w-full rounded-3xl">
         <canvas ref={canvas} aria-hidden="true" className="block aspect-[276/174] w-full" />
       </button>
