@@ -6,7 +6,7 @@
 
 ## Completed features
 
-1. Paste or dictate a request. An empty box shows an example that can be sent as it is.
+1. Paste or dictate a request. **Try an example** runs a sample message in one click.
 2. A finished reply with the questions, ready to copy, send on WhatsApp or hear read aloud.
 3. A verdict shows how many of the 14 key details are still open, and links each one to its point.
 4. The original request sits beside the review, with cited phrases highlighted.

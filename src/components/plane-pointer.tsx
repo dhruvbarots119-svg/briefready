@@ -2,32 +2,43 @@
 
 import { useEffect, useRef } from "react";
 import { calmMotion, cellFont, drawPlane, fit, letterAt, turn } from "./plane";
+import { onBurst } from "./signals";
+import { play } from "./sound";
 
 const REST = -2.25; // Points up and to the left, like the arrow it replaces.
 const SIZE = 21;
 const TILE = 4;
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; char: string; gold: boolean }
 
-/** The mouse pointer as a small letter plane. Its nose is the exact point that clicks. */
+/**
+ * The mouse pointer as a small letter plane. Its nose is the exact point that clicks.
+ * It also draws the tile bursts and plays the pop for every click or tap, on any screen.
+ */
 export function PlanePointer() {
   const canvas = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const el = canvas.current;
-    if (!el || calmMotion() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    if (!el) return;
+    const calm = calmMotion(), mouse = !calm && matchMedia("(hover: hover) and (pointer: fine)").matches;
     const root = document.documentElement, font = cellFont();
     let ctx = fit(el, innerWidth, innerHeight);
     let x = 0, y = 0, lastX = 0, lastY = 0, angle = REST, heading = REST, speed = 0, press = 0, size = SIZE, travelled = 0;
     let shown = false, down = false, frame = 0, over: "page" | "link" | "text" = "page";
     let bits: Bit[] = [];
 
-    const spray = (n: number, force: number) => {
+    const trail = () => {
+      const a = angle + Math.PI + (Math.random() - 0.5) * 0.7, back = size * 1.6;
+      bits.push({ x: x - Math.cos(angle) * back, y: y - Math.sin(angle) * back, vx: Math.cos(a) * 0.35, vy: Math.sin(a) * 0.35, life: 1, char: letterAt(Math.floor(Math.random() * 99), 0), gold: Math.random() < 0.6 });
+    };
+    const explode = (cx: number, cy: number, n: number, force: number) => {
+      if (calm) return;
       for (let i = 0; i < n; i++) {
-        const a = force ? (i / n) * Math.PI * 2 : angle + Math.PI + (Math.random() - 0.5) * 0.7;
-        const back = force ? 0 : size * 1.6, v = force ? force * (0.7 + Math.random() * 0.6) : 0.35;
-        bits.push({ x: x - Math.cos(angle) * back, y: y - Math.sin(angle) * back, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, char: letterAt(Math.floor(Math.random() * 99), i), gold: Math.random() < 0.6 });
+        const a = (i / n) * Math.PI * 2 + Math.random() * 0.3, v = force * (0.5 + Math.random() * 0.8);
+        bits.push({ x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, char: letterAt(Math.floor(Math.random() * 99), i), gold: Math.random() < 0.6 });
       }
-      bits = bits.slice(-70);
+      bits = bits.slice(-160);
+      wake();
     };
     const draw = () => {
       frame = 0;
@@ -41,7 +52,7 @@ export function PlanePointer() {
       press += ((down ? 1 : 0) - press) * 0.35;
       size += ((over === "text" ? 13 : over === "link" ? 24 : SIZE) - size) * 0.2;
       travelled += moved;
-      if (travelled > 26) { travelled = 0; if (speed > 3) spray(1, 0); }
+      if (travelled > 26) { travelled = 0; if (speed > 3) trail(); }
 
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       ctx.textAlign = "center";
@@ -74,7 +85,7 @@ export function PlanePointer() {
     const wake = () => { if (!frame) frame = requestAnimationFrame(draw); };
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return;
+      if (!mouse || e.pointerType === "touch") return;
       x = e.clientX;
       y = e.clientY;
       if (!shown) {
@@ -88,13 +99,22 @@ export function PlanePointer() {
       over = t?.closest("textarea") ? "text" : t?.closest("button, a, summary, label") ? "link" : "page";
       wake();
     };
-    const onDown = (e: PointerEvent) => { if (e.pointerType !== "touch") { down = true; spray(10, 2.6); wake(); } };
+    const onDown = (e: PointerEvent) => { if (e.pointerType !== "touch") { down = true; explode(e.clientX, e.clientY, 14, 3.4); wake(); } };
+    const onClick = (e: MouseEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (t?.closest("textarea, [data-quiet]")) return;
+      // Taps burst here, once the browser is sure it was a tap and not a scroll.
+      if ((e as PointerEvent).pointerType === "touch") explode(e.clientX, e.clientY, 14, 3.4);
+      play(t?.closest("button, a, summary, label") ? "pop" : "tap");
+    };
     const onUp = () => { down = false; wake(); };
     const onLeave = () => { shown = false; root.classList.remove("plane-pointer"); wake(); };
     const onSize = () => { ctx = fit(el, innerWidth, innerHeight); wake(); };
 
     addEventListener("pointermove", onMove, { passive: true });
     addEventListener("pointerdown", onDown, { passive: true });
+    addEventListener("click", onClick);
+    const unhear = onBurst((b) => explode(b.x, b.y, b.count, b.force));
     addEventListener("pointerup", onUp, { passive: true });
     addEventListener("pointercancel", onUp, { passive: true });
     addEventListener("resize", onSize);
@@ -104,6 +124,8 @@ export function PlanePointer() {
       root.classList.remove("plane-pointer");
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerdown", onDown);
+      removeEventListener("click", onClick);
+      unhear();
       removeEventListener("pointerup", onUp);
       removeEventListener("pointercancel", onUp);
       removeEventListener("resize", onSize);

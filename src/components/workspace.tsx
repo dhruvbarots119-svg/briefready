@@ -1,16 +1,20 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { analyzeRequest } from "@/lib/engine/analyze";
+import { findVagueTerms } from "@/lib/engine/vague";
 import { allToMarkdown, briefToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, questionsToMarkdown, REPLY_INTRO, replyText, TBC } from "@/lib/engine/outputs";
 import type { Analysis, Deliverable, FieldId, Question } from "@/lib/engine/types";
 import { analysisSchema, requestSchema } from "@/lib/schema";
+import { Bot } from "./bot";
 import { Compose } from "./compose";
 import { Findings } from "./findings";
 import { calmMotion } from "./plane";
 import { PlanePointer } from "./plane-pointer";
 import { RequestText } from "./request-text";
+import { burst, react } from "./signals";
 import { Sky } from "./sky";
+import { isMuted, play, setMuted, watchMuted } from "./sound";
 import { button, CopyButton, GrowField, Icon, RemoveButton, STATUS_LABEL } from "./ui";
 import { Wordmark } from "./wordmark";
 
@@ -61,11 +65,24 @@ export function Workspace() {
   const [error, setError] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const runs = useRef(0);
+  const [listening, setListening] = useState(false);
+  const flagged = useRef(0);
+
+  // The bot raises an eyebrow at each new vague word in the box.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const vague = phase === "idle" ? findVagueTerms(text) : [];
+      if (vague.length > flagged.current) react({ face: "doubt", ms: 1900, say: `“${vague[vague.length - 1].quote.slice(0, 12)}”?`, sound: "hmm" });
+      flagged.current = vague.length;
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [text, phase]);
 
   async function send(request: string, example: boolean) {
     const parsed = requestSchema.safeParse({ request });
     if (!parsed.success) {
       setError(parsed.error.issues[0].message);
+      react({ face: "sad", ms: 2200, sound: "oops" });
       input.current?.focus();
       return;
     }
@@ -79,11 +96,14 @@ export function Workspace() {
     window.scrollTo({ top: 0 });
     for (let i = 0; i < STAGES.length; i++) {
       setStage(i);
-      await wait(calm ? 250 : 600);
+      play("think");
+      await wait(calm ? 250 : 750);
     }
     const result = await pending;
     setDoc({ ...result, key, example, intro: REPLY_INTRO, brief: {}, whys: {} });
     setPhase("done");
+    burst({ x: innerWidth / 2, y: 185, count: 70, force: 9 });
+    react({ face: "done", ms: 2600, say: "Done!", sound: "tada" });
     afterPaint(() => document.getElementById("result-title")?.focus({ preventScroll: true }));
   }
 
@@ -99,20 +119,23 @@ export function Workspace() {
     <div className="flex min-h-svh flex-col">
       <Sky mood={phase === "working" ? "working" : phase === "done" ? "done" : "idle"} />
       <PlanePointer />
+      <MuteButton />
       <header className="px-2 pt-6 sm:px-5"><Wordmark small={phase === "working" || phase === "done"} /></header>
 
       <main className="flex grow flex-col px-5 sm:px-8">
+        <h1 className="sr-only">BriefReady: know what to ask your client</h1>
+        <div className={phase === "working" ? "my-auto" : phase === "done" ? "pt-5" : "mt-auto pt-4"}>
+          <Bot mood={phase === "working" ? "think" : phase === "folding" ? "watch" : phase === "done" ? "done" : listening ? "listen" : "idle"}
+            stage={stage} small={phase === "done"} glance={phase === "idle" && text ? ((text.length % 46) / 46) * 2 - 1 : null} />
+        </div>
         {(phase === "idle" || phase === "folding") && (
-          <div className="my-auto py-8 text-center sm:py-10">
-            <h1 className="mx-auto mb-8 text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] text-balance sm:text-[2.75rem]">Your client said what?</h1>
-            <Compose value={text} onChange={(v) => { setText(v); setError(""); }} onSubmit={send} error={error} onError={setError} folding={phase === "folding"} inputRef={input} />
+          <div className="mb-auto pt-2 pb-6 text-center">
+            <Compose value={text} onChange={(v) => { setText(v); setError(""); }} onSubmit={send} error={error} onError={setError} folding={phase === "folding"} inputRef={input} onListening={setListening} />
             {doc && phase === "idle" && <button type="button" className={button.text} onClick={() => { setText(doc.request); setPhase("done"); }}><Icon name="reset" /> Go back to my last reply</button>}
           </div>
         )}
         {phase === "working" && (
-          <div className="m-auto py-24 text-center" role="status">
-            <p key={stage} className="reveal text-xl font-normal tracking-[-0.03em] sm:text-3xl">{STAGES[stage]}…</p>
-          </div>
+          <p role="status" className="sr-only">{STAGES[stage]}…</p>
         )}
         {phase === "done" && doc && <Results key={doc.key} doc={doc} setDoc={(patch) => setDoc((d) => d && { ...d, ...patch })} onBack={back} />}
       </main>
@@ -125,6 +148,17 @@ export function Workspace() {
         </p>
       </footer>
     </div>
+  );
+}
+
+/** Sound is on by default. The choice is remembered on this device. */
+function MuteButton() {
+  const muted = useSyncExternalStore(watchMuted, isMuted, () => false);
+  return (
+    <button type="button" aria-pressed={!muted} aria-label="Sound" title={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)}
+      className="press absolute top-3 right-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-hair max-sm:top-25 max-sm:right-2 max-sm:size-10">
+      <Icon name={muted ? "muted" : "listen"} className="size-5" />
+    </button>
   );
 }
 
@@ -157,6 +191,10 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
   const details = fieldStatuses(doc.points);
   const left = details.filter((d) => d.status !== "confirmed").length;
   const reply = () => replyText(questions, doc.intro);
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    react({ reply: { face: "happy", ms: 1400 }, review: { face: "doubt", ms: 1800, say: "Hmm…", sound: "hmm" }, brief: { face: "cool", ms: 1800, say: "Nice.", sound: "happy" } }[next] as Parameters<typeof react>[0]);
+  };
 
   function showPoint(id: string) {
     setTab("review");
@@ -176,7 +214,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
     if (!step) return;
     e.preventDefault();
     const next = TABS[(TABS.findIndex((t) => t.id === tab) + step + TABS.length) % TABS.length].id;
-    setTab(next);
+    changeTab(next);
     document.getElementById(`tab-${next}`)?.focus();
   }
   function listen() {
@@ -190,11 +228,11 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
 
   const sheet = "rounded-[1.25rem] border border-[#d6d6d6] bg-paper p-5 shadow-[0_14px_36px_-24px_rgb(0_0_0/0.3)] sm:p-7";
   return (
-    <div className={`mx-auto w-full pt-8 pb-14 ${tab === "reply" ? "max-w-[40rem]" : "max-w-5xl"}`}>
+    <div className={`mx-auto w-full pt-3 pb-14 ${tab === "reply" ? "max-w-[40rem]" : "max-w-5xl"}`}>
       <div className="text-center">
-        <h1 id="result-title" tabIndex={-1} className="text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] outline-none sm:text-[2.625rem]">
+        <h2 id="result-title" tabIndex={-1} className="text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] outline-none sm:text-[2.625rem]">
           {left ? "Your reply is ready" : "Nothing is missing"}
-        </h1>
+        </h2>
         <p className="mx-auto mt-2 max-w-[50ch] text-base sm:text-[1.0625rem]">
           {doc.example && "This is an example. "}
           {left ? <>This client left out <b className="whitespace-nowrap rounded-md bg-mark px-1.5 py-0.5 font-medium">{left} of {details.length}</b> things you need to know.</> : "Every key detail is settled. You can give a price."}
@@ -204,7 +242,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
       <div role="tablist" aria-label="Results" onKeyDown={onTabKey} className="sticky top-3 z-20 mx-auto mt-6 grid max-w-md grid-cols-3 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_8px_20px_-14px_rgb(0_0_0/0.3)]">
         <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-ink transition-transform duration-300 ease-settle" style={{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
         {TABS.map((t) => (
-          <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}
+          <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => changeTab(t.id)}
             className={`relative min-h-11 rounded-full text-sm font-medium whitespace-nowrap sm:text-[0.9375rem] transition-colors duration-200 ${tab === t.id ? "text-paper" : "text-ink"}`}>{t.label}</button>
         ))}
       </div>

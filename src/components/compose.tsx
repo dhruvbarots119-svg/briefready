@@ -3,38 +3,27 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { GHOSTS } from "@/lib/samples";
 import { MAX_REQUEST } from "@/lib/schema";
-import { calmMotion } from "./plane";
 import { button, Icon } from "./ui";
 
 interface Recognition { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null }
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
 
-/** Example messages that type themselves in while the box is empty. */
-function useGhost(active: boolean) {
-  const [state, setState] = useState({ index: 0, shown: GHOSTS[0].length });
-  useEffect(() => {
-    if (!active || calmMotion()) return;
-    const full = GHOSTS[state.index].length, done = state.shown >= full;
-    const timer = setTimeout(() => setState((s) => (done ? { index: (s.index + 1) % GHOSTS.length, shown: 0 } : { ...s, shown: s.shown + 1 })), done ? 2600 : 38);
-    return () => clearTimeout(timer);
-  }, [active, state]);
-  return { full: GHOSTS[state.index], typed: GHOSTS[state.index].slice(0, state.shown) };
-}
-
-export function Compose({ value, onChange, onSubmit, error, onError, folding, inputRef }: {
+export function Compose({ value, onChange, onSubmit, error, onError, folding, inputRef, onListening }: {
   value: string; onChange: (v: string) => void; onSubmit: (text: string, example: boolean) => void;
-  error: string; onError: (message: string) => void; folding: boolean; inputRef: Ref<HTMLTextAreaElement>;
+  error: string; onError: (message: string) => void; folding: boolean; inputRef: Ref<HTMLTextAreaElement>; onListening: (on: boolean) => void;
 }) {
-  const ghost = useGhost(!value && !folding);
-  const [listening, setListening] = useState(false);
+  const [listening, setOn] = useState(false);
+  const setListening = (on: boolean) => { setOn(on); onListening(on); };
+  const turn = useRef(0);
   const recognition = useRef<Recognition | null>(null);
   useEffect(() => () => recognition.current?.stop(), []);
 
-  // An empty box is never a dead end: it sends the example being typed.
+  const example = () => onSubmit(GHOSTS[turn.current++ % GHOSTS.length], true);
+  // An empty box is never a dead end: it runs an example.
   const submit = () => {
     recognition.current?.stop();
     if (value.trim()) onSubmit(value, false);
-    else onSubmit(ghost.full, true);
+    else example();
   };
   function speak() {
     if (recognition.current) { recognition.current.stop(); return; }
@@ -55,13 +44,13 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
     <form noValidate onSubmit={(e) => { e.preventDefault(); if (!folding) submit(); }} className="mx-auto w-full max-w-[31rem]">
       <div className={`sheet ${folding ? "fold" : ""}`}>
         <div className="sheet-top p-5 text-left">
-          <label htmlFor="request" className="text-base font-medium">Your client’s message</label>
+          <label htmlFor="request" className="sr-only">Your client’s message</label>
           <textarea
-            ref={inputRef} id="request" value={value} rows={3} maxLength={MAX_REQUEST} placeholder={ghost.typed}
+            ref={inputRef} id="request" value={value} rows={3} maxLength={MAX_REQUEST} placeholder="Your client said what?"
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !folding) { e.preventDefault(); submit(); } }}
             aria-invalid={!!error} aria-describedby={error ? "request-error request-help" : "request-help"}
-            className="mt-1 block w-full resize-none bg-transparent text-[1.0625rem] leading-7 outline-none placeholder:text-soft"
+            className="block w-full resize-none bg-transparent text-[1.0625rem] leading-7 outline-none placeholder:text-soft"
           />
           <p id="request-help" className="sr-only">Paste what your client sent you. Leave it empty to try an example.</p>
           <div className="mt-3 flex items-center justify-between gap-3">
@@ -73,9 +62,10 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
           </div>
         </div>
       </div>
-      <p className="relative mt-6 min-h-6 text-base">
+      <p className="relative mt-5 min-h-11 text-base">
         {error ? <span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>
-          : left < MAX_REQUEST * 0.2 && <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>}
+          : left < MAX_REQUEST * 0.2 ? <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>
+          : !value && <button type="button" disabled={folding} onClick={example} className={button.text}>Try an example</button>}
       </p>
     </form>
   );

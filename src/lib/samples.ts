@@ -16,7 +16,7 @@ export const SAMPLES: Sample[] = [
   },
 ];
 
-/** Short messages that type themselves in the empty box. Submitting an empty box runs the one on show. */
+/** Short messages that "Try an example", or an empty box, runs in turn. */
 export const GHOSTS = [
   SAMPLES[0].text,
   "Hi! I need an online shop for my bakery. Something clean and modern. Can you finish it soon? Please keep it cheap.",

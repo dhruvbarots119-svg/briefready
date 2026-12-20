@@ -24,8 +24,8 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 ## Try it in 30 seconds
 
-1. Open the [live app](https://briefready-one-psi.vercel.app). An example message types itself in the box.
-2. Paste a client's message, or leave the box empty to use the example, and select **Get my questions**.
+1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
+2. Select **Try an example**, or paste a client's message and select **Get my questions**.
 3. **Your reply** is ready to send. Edit any line, then select **Copy this reply** or **Send on WhatsApp**.
 4. Open **What they said** to see the original message with highlights. Select **Answer** on a point when the client replies, and the questions and brief update.
 5. Open **Full brief** for the draft brief and deliverables checklist.
@@ -41,6 +41,7 @@ BriefReady lists them. It shows what the client settled, what they half said and
 - **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed".
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
 - **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit** beside their message loads it back into the box.
+- **A robot that reacts.** It watches you type, raises an eyebrow at vague words, shows what it is checking while it works and celebrates when the reply is ready. Its sounds can be turned off, and it stays still if the device asks for reduced motion.
 - **Cautious by design.** "Maybe a blog" is Unclear. "We don't need login" goes to Out of scope. "03/04/2027" is Unclear because it reads two ways. "Around ₹50,000" is not treated as an agreed budget.
 
 ## How it works
@@ -77,7 +78,7 @@ flowchart TD
 | Vitest 5 | Tests |
 | ESLint with `eslint-config-next` | Linting |
 | Instrument Sans and Geist Mono (SIL Open Font License), through `next/font` | Typefaces, served from the app itself |
-| Canvas 2D, Web Speech and Clipboard browser APIs | Planes and pointer, dictation and reading aloud, copying |
+| Canvas 2D, Web Audio, Web Speech and Clipboard browser APIs | Robot, planes and pointer, sound effects (no audio files), dictation and reading aloud, copying |
 | Gemini API (optional, called over REST, no SDK) | Extra extraction |
 | Vercel | Hosting |
 
