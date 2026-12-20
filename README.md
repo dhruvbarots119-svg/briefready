@@ -1,8 +1,8 @@
 # BriefReady
 
-**Find out what your client forgot to tell you, before you quote a price.**
+**Know what to ask your client, before you give a price.**
 
-For freelancers and small agencies. Paste a client's message and get the missing details, a draft brief and the questions to send back.
+For freelancers and small agencies. Paste a client's message and get a ready-to-send reply with the questions to ask, plus a draft brief.
 
 - **Live app:** https://briefready-one-psi.vercel.app (no sign-in)
 - **Source:** https://github.com/dhruvbarots119-svg/briefready
@@ -16,24 +16,31 @@ Clients send requests like "Build a modern website quickly". Freelancers and sma
 
 BriefReady lists them. It shows what the client settled, what they half said and what they left out. It then drafts the brief and the questions to send back.
 
+## Who it is for
+
+- **Freelancers** (web designers, developers, video editors, marketers) who get short, vague messages and have to quote a price.
+- **Small studios and agencies**, where whoever answers the client needs to ask the same good questions every time.
+- **Students and first-time freelancers** who don't yet know what to ask.
+
 ## Try it in 30 seconds
 
-1. Open the [live app](https://briefready-one-psi.vercel.app). An example review is already on the page.
-2. Select a sample, or paste a client's message and select **Find the gaps**.
-3. Read the verdict. It shows how many of the 14 key details are still open. Select any detail to see why.
-4. Under **Review**, select **Answer** on a point and type what the client told you. The brief and questions update.
-5. Open **Brief** or **Questions** and copy what you need, or use **Copy all as Markdown**.
+1. Open the [live app](https://briefready-one-psi.vercel.app). An example message types itself in the box.
+2. Paste a client's message, or leave the box empty to use the example, and select **Get my questions**.
+3. **Your reply** is ready to send. Edit any line, then select **Copy this reply** or **Send on WhatsApp**.
+4. Open **What they said** to see the original message with highlights. Select **Answer** on a point when the client replies, and the questions and brief update.
+5. Open **Full brief** for the draft brief and deliverables checklist.
 
 ## Features
 
-- **A plain verdict.** "Not ready to quote", with each of the 14 key details marked confirmed, unclear or missing.
+- **A finished reply.** The questions come wrapped in a short message, ready to paste. It can be read aloud, and you can dictate the client's message in browsers that support it.
+- **A plain verdict.** "This client left out 9 of 14 things you need to know", with each detail marked confirmed, unclear or missing.
 - **Original beside the review.** Cited phrases are highlighted in the request, and each links to its point and back.
 - **Confirmed, Unclear and Missing points.** Confirmed and Unclear points found by the rules cite the exact words from the request.
 - **Vague terms.** Words such as "modern", "clean", "ASAP" and "cheap" are flagged, each with the reason it is vague.
 - **Open decisions.** Pages, features, content owner, deadline, budget, design references, hosting and domain, payments, definition of done, decision-maker and third-party systems, plus project type, goal and audience.
 - **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed".
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
-- **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit** beside the original loads it back into the form.
+- **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit** beside their message loads it back into the box.
 - **Cautious by design.** "Maybe a blog" is Unclear. "We don't need login" goes to Out of scope. "03/04/2027" is Unclear because it reads two ways. "Around ₹50,000" is not treated as an agreed budget.
 
 ## How it works
@@ -69,7 +76,8 @@ flowchart TD
 | Zod 4 | Checking input, API responses and AI output |
 | Vitest 5 | Tests |
 | ESLint with `eslint-config-next` | Linting |
-| Geist (SIL Open Font License), through `next/font` | Typeface, served from the app itself |
+| Instrument Sans and Geist Mono (SIL Open Font License), through `next/font` | Typefaces, served from the app itself |
+| Canvas 2D, Web Speech and Clipboard browser APIs | Planes and pointer, dictation and reading aloud, copying |
 | Gemini API (optional, called over REST, no SDK) | Extra extraction |
 | Vercel | Hosting |
 
@@ -85,6 +93,7 @@ There is no database and there are no accounts.
 - Requests aren't saved or logged by the app. If a Gemini key is set, the request text is sent to Google's Gemini API.
 - Requests are limited to 5,000 characters and 20 reviews a minute per IP address. The rate limit is held in memory on each server instance, so it deters abuse but isn't a hard cap.
 - The rules are written for English and read common phrasings. Unusual wording can be missed, so check the draft before you send it.
+- **Speak** uses the browser's own speech recognition. Some browsers, including Chrome, send the audio to their maker to turn it into text.
 - Edits are lost when the page is refreshed.
 
 ## Run it yourself

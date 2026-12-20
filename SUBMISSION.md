@@ -6,19 +6,20 @@
 
 ## Completed features
 
-1. Paste a request, or pick one of four samples. An example review shows on first load.
-2. A verdict shows how many of the 14 key details are still open, and links each one to its point.
-3. The original request sits beside the review, with cited phrases highlighted.
-4. Each highlight links to its point, and each point links back to its phrase.
-5. Points are labelled Confirmed, Unclear or Missing, using text, a distinct icon and colour.
-6. Vague terms are flagged, each with the reason it is vague.
-7. Decisions the request doesn't settle are listed, with why each one matters.
-8. The draft brief and deliverables checklist use confirmed points only. The rest reads "To be confirmed".
-9. Five to eight client questions, with deadline, scope and budget first and style last.
-10. Every section can be edited. Changing a point updates the brief, decisions and questions.
-11. **Copy brief**, **Copy questions** and **Copy all as Markdown**.
-12. An optional Gemini layer, with a check that every quote appears in the request.
-13. Automatic fallback to the rules engine, on the server and in the browser.
+1. Paste or dictate a request. An empty box shows an example that can be sent as it is.
+2. A finished reply with the questions, ready to copy, send on WhatsApp or hear read aloud.
+3. A verdict shows how many of the 14 key details are still open, and links each one to its point.
+4. The original request sits beside the review, with cited phrases highlighted.
+5. Each highlight links to its point, and each point links back to its phrase.
+6. Points are labelled Confirmed, Unclear or Missing, using text, a distinct icon and colour.
+7. Vague terms are flagged, each with the reason it is vague.
+8. Decisions the request doesn't settle are listed, with why each one matters.
+9. The draft brief and deliverables checklist use confirmed points only. The rest reads "To be confirmed".
+10. Five to eight client questions, with deadline, scope and budget first and style last.
+11. Every section can be edited. Changing a point updates the brief, decisions and questions.
+12. **Copy brief**, **Copy questions** and **Copy all as Markdown**.
+13. An optional Gemini layer, with a check that every quote appears in the request.
+14. Automatic fallback to the rules engine, on the server and in the browser.
 
 ## Technology and implementation
 
@@ -37,7 +38,7 @@
 - **Added a rules engine that always runs.** The app now works without an API key, and an AI outage can't break it.
 - **AI became an optional extra.** It adds to the rules and is checked by code before anything is shown.
 - **Linked highlights are finished now.** Linking each phrase to its point was planned for later and is in this version.
-- **Redesigned around three steps.** The first version put every field on one long page. Results now open with a verdict, then Review, Brief and Questions.
+- **Redesigned around one job.** The first version put every field on one long page. It now goes from a pasted message to a ready-to-send reply, with the review and the full brief one tap away.
 
 ## Three major improvements for Round 3
 
