@@ -6,7 +6,7 @@
 
 ## Completed features
 
-1. Paste or dictate a request. **Try an example** runs a sample message in one click.
+1. Paste or dictate a request. Four sample requests (vague one-liner, bakery, clinic booking, CRM rebuild) each run in one click.
 2. A finished reply with the questions, ready to copy, send on WhatsApp or hear read aloud.
 3. The robot guide says how many of the 14 key details are still open and what to do next.
 4. The original request sits beside the review, with cited phrases highlighted.

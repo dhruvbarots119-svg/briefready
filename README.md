@@ -25,7 +25,7 @@ BriefReady lists them. It shows what the client settled, what they half said and
 ## Try it in 30 seconds
 
 1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
-2. Select **Try an example**, or paste a client's message and select **Get my questions**.
+2. Pick one of the 4 sample requests (one click each), or paste a client's message and select **Get my questions**.
 3. One page explains it all: **what your client is asking for** in plain words, a checklist of the seven things you need before giving a price, and a reply to send. Edit any line, then select **Copy message** or **WhatsApp**.
 4. When the client replies, paste their whole message. In an example, select **Use a sample reply**. The answers are sorted into the brief.
 5. Send the follow-up it writes for anything still open. When everything is confirmed, send the finished brief.
@@ -144,3 +144,7 @@ src/lib/ai/            Gemini call and the quote check
 src/lib/review.ts      rules first, then AI, with fallback
 tests/                 Vitest tests
 ```
+
+## License
+
+MIT. See [LICENSE](LICENSE).

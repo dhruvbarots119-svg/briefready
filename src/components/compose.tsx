@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent, type Ref } from "react";
-import { GHOSTS } from "@/lib/samples";
+import { GHOSTS, SAMPLES } from "@/lib/samples";
 import { MAX_REQUEST } from "@/lib/schema";
 import { calmMotion } from "./plane";
 import { button, Icon } from "./ui";
@@ -77,8 +77,23 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
       <p className="relative mt-8 min-h-11 text-base">
         {error ? <span className="inline-flex flex-wrap items-center justify-center gap-x-3"><span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>{!value.trim() && <button type="button" disabled={folding} onClick={example} className={button.text}>Try an example</button>}</span>
           : left < MAX_REQUEST * 0.2 ? <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>
-          : !value && <button type="button" disabled={folding} onClick={example} className={button.text}>No message yet? Try an example</button>}
+          : null}
       </p>
+      {!value && !error && (
+        <div className="relative -mt-8 flex flex-col items-center gap-3">
+          <p id="samples-label" className="text-base text-soft">No message yet? Try one:</p>
+          <ul aria-labelledby="samples-label" className="flex max-w-[34rem] flex-wrap justify-center gap-2">
+            {SAMPLES.map((s) => (
+              <li key={s.id}>
+                <button type="button" disabled={folding} onClick={() => onSubmit(s.text, true)}
+                  className="press min-h-11 rounded-full border border-hair bg-white/70 px-4 text-[0.9375rem] font-medium backdrop-blur hover:border-ink hover:bg-mark disabled:opacity-50">
+                  {s.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </form>
   );
 }
