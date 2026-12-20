@@ -54,7 +54,7 @@ export function Findings(props: Props) {
             {vague.map((v) => (
               <li key={v.id} id={v.id} className="flex scroll-mt-40 items-start gap-3 border-b border-hair py-4" onMouseEnter={() => onHover(v.id)} onMouseLeave={() => onHover(null)}>
                 <div className="min-w-0 flex-1">
-                  <a href={`#mark-${v.id}`} onClick={(e) => { e.preventDefault(); onQuote(v.id); }} className="hl hl-vague text-lg font-medium">{v.quote}</a>
+                  <a href={`#mark-${v.id}`} onClick={(e) => { e.preventDefault(); onQuote(v.id); }} className="hl hl-vague font-medium">{v.quote}</a>
                   <GrowField className="mt-1 -ml-3 text-soft" label={`Why “${v.quote}” is vague`} value={v.why}
                     onChange={(why) => onVague(vague.map((x) => (x.id === v.id ? { ...x, why } : x)))} />
                 </div>
@@ -71,7 +71,7 @@ export function Findings(props: Props) {
 function GroupHead({ id, title, intro }: { id: string; title: string; intro: string }) {
   return (
     <>
-      <h2 id={id} className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
+      <h2 id={id} className="text-xl font-medium tracking-[-0.02em]">{title}</h2>
       <p className="mt-1 text-soft">{intro}</p>
     </>
   );
@@ -88,7 +88,7 @@ function Row({ point: p, whys, open, onOpen, onHover, onQuote, onSave, onRemove 
       <div className="flex items-start gap-4 py-4">
         <StatusDot status={p.status} className="mt-0.5 size-6" />
         <div className="min-w-0 flex-1">
-          <p className="text-lg leading-7 font-medium">
+          <p className="leading-7 font-medium">
             <span className="sr-only">{STATUS_LABEL[p.status]}: </span>{p.label}
             {answer && answer.toLowerCase() !== p.label.toLowerCase() && <span className="font-normal">: {answer}</span>}
             {p.label !== group && !answer && <span className="font-normal text-soft"> ({group.toLowerCase()})</span>}

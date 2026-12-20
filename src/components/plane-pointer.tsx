@@ -4,8 +4,8 @@ import { useEffect, useRef } from "react";
 import { calmMotion, cellFont, drawPlane, fit, letterAt, turn } from "./plane";
 
 const REST = -2.25; // Points up and to the left, like the arrow it replaces.
-const SIZE = 30;
-const TILE = 5;
+const SIZE = 21;
+const TILE = 4;
 interface Bit { x: number; y: number; vx: number; vy: number; life: number; char: string; gold: boolean }
 
 /** The mouse pointer as a small letter plane. Its nose is the exact point that clicks. */
@@ -39,7 +39,7 @@ export function PlanePointer() {
       if (moved > 2.5) heading = Math.atan2(dy, dx);
       angle = turn(angle, speed > 2.2 && over !== "text" ? heading : REST, speed > 2.2 ? 0.2 : 0.11);
       press += ((down ? 1 : 0) - press) * 0.35;
-      size += ((over === "text" ? 17 : over === "link" ? 35 : SIZE) - size) * 0.2;
+      size += ((over === "text" ? 13 : over === "link" ? 24 : SIZE) - size) * 0.2;
       travelled += moved;
       if (travelled > 26) { travelled = 0; if (speed > 3) spray(1, 0); }
 
@@ -55,9 +55,9 @@ export function PlanePointer() {
         if (b.life <= 0) continue;
         ctx.globalAlpha = Math.min(1, b.life * 1.6);
         ctx.fillStyle = b.gold ? "#ffd257" : "#141414";
-        ctx.fillRect(b.x - 5, b.y - 5, 10, 10);
+        ctx.fillRect(b.x - 3.5, b.y - 3.5, 7, 7);
         ctx.fillStyle = b.gold ? "#5e4500" : "#ffd257";
-        ctx.font = `500 8px ${font}`;
+        ctx.font = `500 6px ${font}`;
         ctx.fillText(b.char, b.x, b.y + 0.5);
       }
       ctx.globalAlpha = 1;
@@ -66,7 +66,7 @@ export function PlanePointer() {
         const s = size * (1 - press * 0.16);
         // Beside a text cursor the plane parks below and to the right, out of the way of the words.
         const park = over === "text" ? 12 : 0, nx = x + park, ny = y + park;
-        drawPlane(ctx, { x: nx - Math.cos(angle) * s, y: ny - Math.sin(angle) * s, angle, size: s, tile: TILE, tone: over === "link" ? "white" : "gold", font, outline: 1.4, free: true });
+        drawPlane(ctx, { x: nx - Math.cos(angle) * s, y: ny - Math.sin(angle) * s, angle, size: s, tile: TILE, tone: over === "link" ? "white" : "gold", font, outline: 1, free: true });
       }
       const settling = speed > 0.05 || bits.length || press > 0.01 || Math.abs(angle - REST) > 0.01;
       if (settling) wake();

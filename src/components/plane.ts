@@ -1,4 +1,4 @@
-/** Draws a paper plane as a mosaic of letter tiles. Shared by the sky, the name badge and the pointer. */
+/** Draws a paper plane as a mosaic of letter tiles. Shared by the sky and the pointer. */
 
 type Pt = [number, number];
 // Local space: the nose is at (1, 0). Two wings and the dark fold between them.

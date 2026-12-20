@@ -57,7 +57,7 @@ export function GrowField({ label, value, onChange, placeholder, className = "",
 
 export const button = {
   solid: "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-base font-medium text-paper hover:bg-[#333] disabled:opacity-40",
-  mark: "press inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-mark px-6 text-lg font-semibold text-ink hover:bg-[#ffc526]",
+  mark: "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full whitespace-nowrap bg-mark px-3.5 sm:px-5 text-base font-medium text-ink hover:bg-[#ffc526]",
   soft: "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-mist px-5 text-base font-medium text-ink hover:bg-hair",
   text: "press inline-flex min-h-11 items-center gap-1.5 rounded-full text-base font-medium underline decoration-edge underline-offset-4 hover:decoration-ink",
   icon: "press inline-flex size-10 shrink-0 items-center justify-center rounded-full text-soft hover:bg-mist hover:text-ink",

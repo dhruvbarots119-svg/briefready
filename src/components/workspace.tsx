@@ -7,12 +7,12 @@ import type { Analysis, Deliverable, FieldId, Question } from "@/lib/engine/type
 import { analysisSchema, requestSchema } from "@/lib/schema";
 import { Compose } from "./compose";
 import { Findings } from "./findings";
-import { NameBadge } from "./name-badge";
 import { calmMotion } from "./plane";
 import { PlanePointer } from "./plane-pointer";
 import { RequestText } from "./request-text";
 import { Sky } from "./sky";
 import { button, CopyButton, GrowField, Icon, RemoveButton, STATUS_LABEL } from "./ui";
+import { Wordmark } from "./wordmark";
 
 type Item = Deliverable & { done?: boolean };
 type Tab = "reply" | "review" | "brief";
@@ -99,13 +99,13 @@ export function Workspace() {
     <div className="flex min-h-svh flex-col">
       <Sky mood={phase === "working" ? "working" : phase === "done" ? "done" : "idle"} />
       <PlanePointer />
-      <header className="px-5 pt-5"><NameBadge /></header>
+      <header className="px-5 pt-7"><Wordmark /></header>
 
       <main className="flex grow flex-col px-5 sm:px-8">
         {(phase === "idle" || phase === "folding") && (
           <div className="my-auto py-8 text-center sm:py-10">
-            <h1 className="mx-auto max-w-[13ch] text-[2.75rem] leading-[1.02] font-medium tracking-[-0.045em] sm:text-7xl">What should you ask your client?</h1>
-            <p className="mx-auto mt-5 mb-10 max-w-[37ch] text-xl leading-8 text-[#3d3d3d]">
+            <h1 className="mx-auto max-w-[16ch] text-[2.125rem] leading-[1.08] font-normal tracking-[-0.035em] sm:text-5xl">What should you ask your client?</h1>
+            <p className="mx-auto mt-4 mb-9 max-w-[44ch] text-base text-soft sm:text-[1.0625rem]">
               For freelancers and small studios. Paste a client’s message and we’ll write the questions to send back before you give a price.
             </p>
             <Compose value={text} onChange={(v) => { setText(v); setError(""); }} onSubmit={send} error={error} onError={setError} folding={phase === "folding"} inputRef={input} />
@@ -114,14 +114,14 @@ export function Workspace() {
         )}
         {phase === "working" && (
           <div className="m-auto py-24 text-center" role="status">
-            <p key={stage} className="reveal rounded-2xl bg-paper px-5 py-2 text-4xl font-medium tracking-[-0.04em] sm:text-5xl">{STAGES[stage]}…</p>
+            <p key={stage} className="reveal rounded-2xl bg-paper px-5 py-2 text-2xl font-normal tracking-[-0.03em] sm:text-3xl">{STAGES[stage]}…</p>
           </div>
         )}
         {phase === "done" && doc && <Results key={doc.key} doc={doc} setDoc={(patch) => setDoc((d) => d && { ...d, ...patch })} onBack={back} />}
       </main>
 
       <Steps current={phase === "done" ? 2 : phase === "working" ? 1 : 0} />
-      <footer className="px-5 pb-6 text-center text-base text-soft">
+      <footer className="px-5 pb-6 text-center text-sm text-soft">
         <p className="mx-auto w-fit rounded-xl bg-paper px-3 py-1">
           {doc?.engine === "rules+ai" ? "Checked by rules and AI. " : "Checked by rules, not AI. "}Nothing you paste is saved.{" "}
           <a href="https://github.com/dhruvbarots119-svg/briefready" className="font-medium text-ink underline underline-offset-4">Source on GitHub</a>
@@ -137,7 +137,7 @@ function Steps({ current }: { current: number }) {
     <ol aria-label="How it works" className="mx-auto mb-4 flex flex-col items-center gap-x-4 gap-y-1 px-5 sm:flex-row sm:flex-wrap sm:justify-center">
       {steps.map(([icon, label], i) => (
         <li key={label} aria-current={i === current ? "step" : undefined}
-          className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 transition-colors duration-300 ${i === current ? "bg-ink text-paper" : "bg-paper text-soft"}`}>
+          className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[0.9375rem] transition-colors duration-300 ${i === current ? "bg-ink text-paper" : "bg-paper text-soft"}`}>
           <Icon name={i < current ? "check" : icon} className="size-4.5" />{label}
         </li>
       ))}
@@ -191,48 +191,48 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
     speechSynthesis.speak(u);
   }
 
-  const sheet = "rounded-[1.5rem] border border-[#c9c9c9] bg-paper p-5 shadow-[0_22px_50px_-24px_rgb(0_0_0/0.4)] sm:p-8";
+  const sheet = "rounded-[1.25rem] border border-[#d6d6d6] bg-paper p-5 shadow-[0_14px_36px_-24px_rgb(0_0_0/0.3)] sm:p-7";
   return (
-    <div className={`mx-auto w-full pt-8 pb-14 ${tab === "reply" ? "max-w-3xl" : "max-w-6xl"}`}>
+    <div className={`mx-auto w-full pt-8 pb-14 ${tab === "reply" ? "max-w-[40rem]" : "max-w-5xl"}`}>
       <div className="text-center">
-        <h1 id="result-title" tabIndex={-1} className="text-[2.6rem] leading-[1.03] font-medium tracking-[-0.045em] outline-none sm:text-6xl">
+        <h1 id="result-title" tabIndex={-1} className="text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] outline-none sm:text-[2.625rem]">
           {left ? "Your reply is ready" : "Nothing is missing"}
         </h1>
-        <p className="mx-auto mt-3 max-w-[44ch] text-xl leading-8">
+        <p className="mx-auto mt-2 max-w-[50ch] text-base sm:text-[1.0625rem]">
           {doc.example && "This is an example. "}
-          {left ? <>This client left out <b className="rounded-md bg-mark px-1.5 py-0.5 font-semibold">{left} of {details.length}</b> things you need to know.</> : "Every key detail is settled. You can give a price."}
+          {left ? <>This client left out <b className="whitespace-nowrap rounded-md bg-mark px-1.5 py-0.5 font-medium">{left} of {details.length}</b> things you need to know.</> : "Every key detail is settled. You can give a price."}
         </p>
       </div>
 
-      <div role="tablist" aria-label="Results" onKeyDown={onTabKey} className="sticky top-3 z-20 mx-auto mt-7 grid max-w-lg grid-cols-3 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_12px_28px_-16px_rgb(0_0_0/0.4)]">
+      <div role="tablist" aria-label="Results" onKeyDown={onTabKey} className="sticky top-3 z-20 mx-auto mt-6 grid max-w-md grid-cols-3 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_8px_20px_-14px_rgb(0_0_0/0.3)]">
         <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-ink transition-transform duration-300 ease-settle" style={{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
         {TABS.map((t) => (
           <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => setTab(t.id)}
-            className={`relative min-h-11 rounded-full text-[0.9375rem] font-semibold whitespace-nowrap sm:text-base transition-colors duration-200 ${tab === t.id ? "text-paper" : "text-ink"}`}>{t.label}</button>
+            className={`relative min-h-11 rounded-full text-sm font-medium whitespace-nowrap sm:text-[0.9375rem] transition-colors duration-200 ${tab === t.id ? "text-paper" : "text-ink"}`}>{t.label}</button>
         ))}
       </div>
 
       <div id="panel-reply" role="tabpanel" aria-labelledby="tab-reply" hidden={tab !== "reply"} className="mt-6">
         <div className={`${sheet} unfold`}>
-          <GrowField className="-mx-3 text-lg sm:text-xl" label="Opening line" value={doc.intro} onChange={(intro) => setDoc({ intro })} />
+          <GrowField className="-mx-3" label="Opening line" value={doc.intro} onChange={(intro) => setDoc({ intro })} />
           <ol className="mt-2">
             {questions.map((q, i) => (
-              <li key={q.id} className="flex items-start gap-1 py-1.5">
-                <span className="w-6 shrink-0 pt-1.5 text-lg font-bold tabular-nums sm:text-xl" aria-hidden="true">{i + 1}</span>
-                <GrowField className="flex-1 text-lg sm:text-xl" label={`Question ${i + 1}`} value={q.text} placeholder="Type a question"
+              <li key={q.id} className="flex items-start gap-1 py-0.5">
+                <span className="w-6 shrink-0 pt-1.5 font-medium tabular-nums" aria-hidden="true">{i + 1}</span>
+                <GrowField className="flex-1" label={`Question ${i + 1}`} value={q.text} placeholder="Type a question"
                   onChange={(t) => setDoc({ questions: questions.map((x, j) => (j === i ? { ...x, text: t } : x)) })} />
                 <RemoveButton label={`Remove question ${i + 1}`} onClick={() => setDoc({ questions: questions.filter((_, j) => j !== i) })} />
               </li>
             ))}
           </ol>
-          <p className="mt-2 text-lg sm:text-xl">Thank you!</p>
+          <p className="mt-2">Thank you!</p>
           <ListActions add="Add a question" onAdd={() => setDoc({ questions: [...questions, { id: crypto.randomUUID(), field: "extra", text: "" }] })}
             onUndo={doc.questions && (() => setDoc({ questions: undefined }))} />
         </div>
         {/* The two things people need next stay on screen. */}
-        <div className="sticky bottom-3 z-10 mx-auto mt-5 flex w-full gap-2 rounded-[2rem] border border-[#c9c9c9] bg-paper p-2 shadow-[0_16px_40px_-14px_rgb(0_0_0/0.5)] sm:w-fit [&>*]:flex-1 sm:[&>*]:flex-none">
+        <div className="sticky bottom-3 z-10 mx-auto mt-5 flex w-full gap-2 rounded-full border border-[#d6d6d6] bg-paper p-1.5 shadow-[0_10px_28px_-14px_rgb(0_0_0/0.4)] sm:w-fit [&>*]:flex-1 sm:[&>*]:flex-none">
           <CopyButton tone="mark" label="Copy this reply" text={reply} />
-          <a href={`https://wa.me/?text=${encodeURIComponent(reply())}`} target="_blank" rel="noopener noreferrer" className={`${button.soft} min-h-13 text-center text-base leading-tight font-semibold sm:text-lg`}><Icon name="send" /> Send on WhatsApp</a>
+          <a href={`https://wa.me/?text=${encodeURIComponent(reply())}`} target="_blank" rel="noopener noreferrer" className={`${button.soft} whitespace-nowrap max-sm:px-3.5`} aria-label="Send on WhatsApp"><Icon name="send" /> <span className="max-sm:hidden">Send on</span> WhatsApp</a>
         </div>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
           <CopyButton tone="soft" label="Copy questions" text={() => questionsToMarkdown(questions)} />
@@ -259,7 +259,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
         <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[1fr_1.45fr]">
           <section aria-labelledby="original-title" className="rounded-2xl bg-mist p-5 sm:p-6 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
             <div className="flex items-center justify-between gap-3">
-              <h2 id="original-title" className="text-xl font-semibold tracking-[-0.02em]">Their message</h2>
+              <h2 id="original-title" className="text-lg font-medium tracking-[-0.02em]">Their message</h2>
               <button type="button" className={button.text} onClick={() => onBack(doc.request)}>Edit</button>
             </div>
             <div className="mt-3"><RequestText text={doc.request} points={doc.points} vague={doc.vague} active={active} onSelect={showPoint} /></div>
@@ -282,7 +282,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
         </div>
       </div>
 
-      <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden={tab !== "brief"} className={`mx-auto mt-6 max-w-4xl ${sheet}`}>
+      <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden={tab !== "brief"} className={`mx-auto mt-6 max-w-3xl ${sheet}`}>
         <PanelHead title="Draft brief" intro="Only confirmed details are filled in. Select any line to edit it.">
           <CopyButton label="Copy brief" text={() => briefToMarkdown(rows, deliverables)} />
           <CopyButton tone="soft" label="Copy all as Markdown" text={() => allToMarkdown(doc, { decisions, questions, rows, deliverables })} />
@@ -292,7 +292,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
             <div key={r.field} className="grid gap-x-4 border-b border-hair py-3 sm:grid-cols-[11rem_1fr]">
               <dt className="pt-1.5 text-soft">{r.label}</dt>
               <dd className="-ml-3 flex items-start sm:ml-0">
-                <GrowField className={`flex-1 text-lg ${r.value.trim() === TBC ? "text-soft" : "font-medium"}`} label={`Brief: ${r.label}`} value={r.value} placeholder={TBC}
+                <GrowField className={`flex-1 ${r.value.trim() === TBC ? "text-soft" : "font-medium"}`} label={`Brief: ${r.label}`} value={r.value} placeholder={TBC}
                   onChange={(value) => setDoc({ brief: { ...doc.brief, [r.field]: value } })} />
                 {r.edited && (
                   <button type="button" className={button.icon} aria-label={`Undo edits to ${r.label}`} title="Undo edits"
@@ -302,7 +302,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
             </div>
           ))}
         </dl>
-        <h2 className="mt-14 text-2xl font-semibold tracking-[-0.02em]">Deliverables</h2>
+        <h2 className="mt-14 text-xl font-medium tracking-[-0.02em]">Deliverables</h2>
         <p className="mt-1 text-soft">What you’ll hand over. Tick items off as you finish them.</p>
         <ul className="mt-4 border-t border-hair">
           {deliverables.map((d, i) => {
@@ -310,7 +310,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
             return (
               <li key={d.id} className="flex items-start gap-1 border-b border-hair py-2">
                 <label className="-ml-2.5 flex size-11 shrink-0 items-center justify-center"><input type="checkbox" className="size-5 accent-ink" checked={!!d.done} onChange={(e) => change({ done: e.target.checked })} aria-label={`Done: ${d.text || "new item"}`} /></label>
-                <GrowField className={`flex-1 text-lg ${d.text.includes(TBC) ? "text-soft" : ""}`} label={`Deliverable ${i + 1}`} value={d.text} placeholder="Describe the deliverable" onChange={(t) => change({ text: t })} />
+                <GrowField className={`flex-1 ${d.text.includes(TBC) ? "text-soft" : ""}`} label={`Deliverable ${i + 1}`} value={d.text} placeholder="Describe the deliverable" onChange={(t) => change({ text: t })} />
                 <RemoveButton label={`Remove deliverable ${d.text || i + 1}`} onClick={() => setDoc({ deliverables: deliverables.filter((_, j) => j !== i) })} />
               </li>
             );
@@ -327,7 +327,7 @@ function PanelHead({ title, intro, children }: { title: string; intro: string; c
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
+        <h2 className="text-xl font-medium tracking-[-0.02em]">{title}</h2>
         <p className="mt-1 text-soft">{intro}</p>
       </div>
       <div className="flex flex-wrap gap-2">{children}</div>

@@ -4,15 +4,15 @@ import { useEffect, useRef } from "react";
 import { calmMotion, cellFont, drawPlane, fit, turn, type Tone } from "./plane";
 
 export type Mood = "idle" | "working" | "done";
-const TILE = 11;
+const TILE = 8;
 const COMPACT = 1100;
 
 interface Plane { home: [number, number]; small: [number, number] | null; rest: number; size: number; tone: Tone; x: number; y: number; angle: number; trail: [number, number, number][] }
 const FLEET: Omit<Plane, "x" | "y" | "angle" | "trail">[] = [
-  { home: [0.13, 0.26], small: null, rest: 0.35, size: 118, tone: "gold" },
-  { home: [0.87, 0.21], small: [0.07, 0.95], rest: 2.75, size: 130, tone: "paper" },
-  { home: [0.1, 0.74], small: null, rest: -0.5, size: 136, tone: "paper" },
-  { home: [0.9, 0.76], small: [0.84, 0.96], rest: -2.5, size: 122, tone: "gold" },
+  { home: [0.16, 0.27], small: null, rest: 0.35, size: 66, tone: "gold" },
+  { home: [0.84, 0.22], small: [0.07, 0.95], rest: 2.75, size: 74, tone: "paper" },
+  { home: [0.14, 0.73], small: null, rest: -0.5, size: 78, tone: "paper" },
+  { home: [0.86, 0.75], small: [0.84, 0.96], rest: -2.5, size: 68, tone: "gold" },
 ];
 
 /** Planes drift around the page, dodge the pointer and race in a circle while a message is being read. */
@@ -54,8 +54,8 @@ export function Sky({ mood }: { mood: Mood }) {
         let tx: number, ty: number;
         if (racing) {
           const a = t / 620 + (i * Math.PI) / 2;
-          tx = w / 2 + Math.cos(a) * Math.min(w * 0.38, 330);
-          ty = h * 0.46 + Math.sin(a) * Math.min(h * 0.3, 235);
+          tx = w / 2 + Math.cos(a) * Math.min(w * 0.36, 230);
+          ty = h * 0.46 + Math.sin(a) * Math.min(h * 0.26, 160);
         } else {
           const k = calm ? 0 : t / 5200 + i * 2;
           tx = at![0] * w + Math.cos(k) * 30;
@@ -75,10 +75,10 @@ export function Sky({ mood }: { mood: Mood }) {
         for (const [a, b, life] of p.trail) {
           ctx!.globalAlpha = life * 0.6;
           ctx!.fillStyle = p.tone === "gold" ? "#d9a91c" : "#8d8d8d";
-          ctx!.fillRect(Math.round(a / TILE) * TILE + 4, Math.round(b / TILE) * TILE + 4, 3, 3);
+          ctx!.fillRect(Math.round(a / TILE) * TILE + 3, Math.round(b / TILE) * TILE + 3, 2, 2);
         }
         ctx!.globalAlpha = 1;
-        drawPlane(ctx!, { x: p.x, y: p.y, angle: p.angle, size: p.size * (w < 700 ? 0.6 : w < COMPACT ? 0.8 : 1), tile: TILE, tone: p.tone, font });
+        drawPlane(ctx!, { x: p.x, y: p.y, angle: p.angle, size: p.size * (w < 700 ? 0.75 : 1), tile: TILE, tone: p.tone, font });
       });
     };
     const loop = (t: number) => {

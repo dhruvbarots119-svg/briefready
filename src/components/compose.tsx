@@ -52,28 +52,28 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
 
   const left = MAX_REQUEST - value.length;
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!folding) submit(); }} className="mx-auto w-full max-w-[36rem]">
+    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!folding) submit(); }} className="mx-auto w-full max-w-[31rem]">
       <div className={`sheet ${folding ? "fold" : ""}`}>
-        <div className="sheet-top p-5 text-left sm:p-6">
-          <label htmlFor="request" className="text-lg font-semibold">Your client’s message</label>
+        <div className="sheet-top p-5 text-left">
+          <label htmlFor="request" className="text-base font-medium">Your client’s message</label>
           <textarea
-            ref={inputRef} id="request" value={value} rows={4} maxLength={MAX_REQUEST} placeholder={ghost.typed}
+            ref={inputRef} id="request" value={value} rows={3} maxLength={MAX_REQUEST} placeholder={ghost.typed}
             onChange={(e) => onChange(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !folding) { e.preventDefault(); submit(); } }}
             aria-invalid={!!error} aria-describedby={error ? "request-error request-help" : "request-help"}
-            className="mt-1.5 block w-full resize-none bg-transparent text-xl leading-8 outline-none placeholder:text-soft"
+            className="mt-1 block w-full resize-none bg-transparent text-[1.0625rem] leading-7 outline-none placeholder:text-soft"
           />
           <p id="request-help" className="sr-only">Paste what your client sent you. Leave it empty to try an example.</p>
           <div className="mt-3 flex items-center justify-between gap-3">
             <button type="button" onClick={speak} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Speak the message"}
-              className={`press inline-flex min-h-13 min-w-13 items-center justify-center gap-2 rounded-full px-4 text-base font-semibold sm:px-5 ${listening ? "bg-mark" : "bg-mist hover:bg-hair"}`}>
-              <Icon name="mic" className="size-5" /><span className="hidden sm:inline">{listening ? "Listening" : "Speak"}</span>
+              className={`press inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-base font-medium sm:px-4 ${listening ? "bg-mark" : "bg-mist hover:bg-hair"}`}>
+              <Icon name="mic" /><span className="hidden sm:inline">{listening ? "Listening" : "Speak"}</span>
             </button>
-            <button type="submit" disabled={folding} className={`${button.solid} min-h-13 grow px-6 text-lg font-semibold sm:grow-0`}>Get my questions <Icon name="arrow" className="size-5" /></button>
+            <button type="submit" disabled={folding} className={`${button.solid} grow sm:grow-0`}>Get my questions <Icon name="arrow" /></button>
           </div>
         </div>
       </div>
-      <p className="relative mt-7 min-h-7 text-base">
+      <p className="relative mt-6 min-h-6 text-base">
         {error ? <span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>
           : left < MAX_REQUEST * 0.2 && <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>}
       </p>

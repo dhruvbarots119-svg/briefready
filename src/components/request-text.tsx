@@ -18,7 +18,7 @@ export function RequestText({ text, points, vague, active, onSelect }: { text: s
   const anchored = new Set<string>();
 
   return (
-    <p className="text-lg leading-9 whitespace-pre-wrap [overflow-wrap:anywhere]">
+    <p className="leading-8 whitespace-pre-wrap [overflow-wrap:anywhere]">
       {cuts.slice(0, -1).map((from, i) => {
         const slice = text.slice(from, cuts[i + 1]);
         const here = spans.filter((s) => s.start <= from && s.end >= cuts[i + 1]);
