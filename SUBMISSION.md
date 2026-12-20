@@ -1,0 +1,44 @@
+# BriefReady: Round 2 submission
+
+- **Live app:** https://briefready-one-psi.vercel.app (no sign-in)
+- **Source:** https://github.com/dhruvbarots119-svg/briefready
+- **Event:** CodeUnited India 2026, Round 2 (The Build)
+
+## Completed features
+
+1. Paste a request, or pick one of four samples. An example review shows on first load.
+2. The original request sits beside the review, with cited phrases highlighted.
+3. Each highlight links to its point, and each point links back to its phrase.
+4. Points are labelled Confirmed, Unclear or Missing, using text, an icon and colour.
+5. Vague terms are flagged, each with the reason it is vague.
+6. Decisions the request leaves open are listed in the order to raise them, with why each one matters.
+7. The draft brief and deliverables checklist use confirmed points only. The rest reads "To be confirmed".
+8. Five to eight client questions, with deadline, scope and budget first and style last.
+9. Every section can be edited. Changing a point updates the brief, decisions and questions.
+10. **Copy brief**, **Copy questions** and **Copy all as Markdown**.
+11. An optional Gemini layer, with a check that every quote appears in the request.
+12. Automatic fallback to the rules engine, on the server and in the browser.
+
+## Technology and implementation
+
+- **Stack:** Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4, Zod 4, Vitest 5, Vercel. No database and no accounts.
+- **Rules engine:** plain TypeScript functions with no outside calls. The request is split into sentences and clauses with character positions, so quotes are slices of the original. Detectors cover 14 essential fields.
+- **Firmness check:** each finding is tested for tentative wording, negatives and descriptions of today's process before it can be Confirmed. Two different dates or budgets become a conflict, marked Unclear.
+- **AI layer:** Gemini is called from the server only, with structured JSON output and an 8 second limit. Zod checks the reply. A quote that isn't in the request word for word is dropped and its point becomes Unclear. AI can't confirm deadlines or budgets and can't overrule the rules.
+- **Safety:** input limits, a per-address rate limit, and AI text shown as plain text. The app doesn't log request text.
+- **Accessibility:** labelled controls, keyboard access, visible focus, status messages for screen readers, reduced-motion support, and text colours checked against WCAG AA contrast.
+- **Tests:** run `npm test`. AI behaviour is tested with a stand-in, not the live Gemini service.
+
+**AI use:** built with Claude Code (Claude Opus 5.5). The live app currently runs without a Gemini key, so its results come from the rules engine. See the [README](README.md#ai-disclosure) for every library and service used.
+
+## Changes from the Round 1 plan
+
+- **Added a rules engine that always runs.** The app now works without an API key, and an AI outage can't break it.
+- **AI became an optional extra.** It adds to the rules and is checked by code before anything is shown.
+- **Linked highlights are finished now.** Linking each phrase to its point was planned for later and is in this version.
+
+## Three major improvements for Round 3
+
+1. **Follow-up mode.** Paste the client's answers and the brief updates, moving points from Missing or Unclear to Confirmed, each with a quote from the reply.
+2. **Scope-risk score and change log.** Score how risky a request is to price, then compare two versions of it and list what was added, removed or changed.
+3. **Client sign-off link.** Share a read-only brief where the client answers the open questions and approves it, so both sides keep one agreed version.
