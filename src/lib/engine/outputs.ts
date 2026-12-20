@@ -1,5 +1,5 @@
 import { FIELD, FIELDS, QUESTION_ORDER } from "./fields";
-import type { Analysis, BriefRow, Deliverable, FieldId, Point, Question, VagueFlag } from "./types";
+import type { Analysis, BriefRow, Deliverable, FieldId, Point, Question, Status, VagueFlag } from "./types";
 
 export const TBC = "To be confirmed";
 
@@ -10,6 +10,16 @@ export function isOpen(points: Point[], field: FieldId): boolean {
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** One status per key detail: settled, half-settled or never mentioned. */
+export function fieldStatuses(points: Point[]): { field: FieldId; label: string; status: Status }[] {
+  return FIELDS.filter((f) => f.essential).map((f) => ({
+    field: f.id,
+    label: f.label,
+    status: !isOpen(points, f.id) ? "confirmed"
+      : points.some((p) => p.field === f.id && p.status !== "missing") ? "unclear" : "missing",
+  }));
+}
 
 /** Built from Confirmed points only. Everything else reads "To be confirmed". */
 export function buildBrief(points: Point[]): BriefRow[] {

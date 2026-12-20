@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeRequest } from "@/lib/engine/analyze";
 import { FIELDS } from "@/lib/engine/fields";
-import { allToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, questionsToMarkdown, TBC } from "@/lib/engine/outputs";
+import { allToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, questionsToMarkdown, TBC } from "@/lib/engine/outputs";
 import { findQuote } from "@/lib/engine/text";
 import type { FieldId, Point } from "@/lib/engine/types";
 import { findVagueTerms } from "@/lib/engine/vague";
@@ -165,6 +165,15 @@ describe("brief", () => {
     const row = buildBrief(analyzeRequest("We already have a domain.").points).find((r) => r.field === "hosting")!;
     expect(row.value).toContain("Hosting: To be confirmed");
     expect(row.resolved).toBe(false);
+  });
+});
+
+describe("verdict", () => {
+  it("gives each key detail one status", () => {
+    const of = (t: string) => Object.fromEntries(fieldStatuses(analyzeRequest(t).points).map((f) => [f.field, f.status]));
+    const a = of("Build a modern website quickly. We already have a domain.");
+    expect(Object.keys(a)).toHaveLength(FIELDS.filter((f) => f.essential).length);
+    expect(a).toMatchObject({ project: "confirmed", deadline: "unclear", budget: "missing", hosting: "unclear" });
   });
 });
 
