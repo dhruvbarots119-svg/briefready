@@ -17,6 +17,7 @@ import { burst, react } from "./signals";
 import { Sky } from "./sky";
 import { isMuted, setMuted, watchMuted } from "./sound";
 import { button, Icon } from "./ui";
+import { echo } from "./voice-lines";
 import { Wordmark } from "./wordmark";
 
 type Phase = "idle" | "folding" | "working";
@@ -69,7 +70,7 @@ export function Workspace() {
   useEffect(() => {
     const timer = setTimeout(() => {
       const vague = phase === "idle" && !id ? findVagueTerms(text) : [];
-      if (vague.length && !flagged.current) react({ face: "doubt", ms: 1900, say: `“${vague[0].quote.slice(0, 12)}”?`, sound: "hmm" });
+      if (vague.length && !flagged.current) react({ face: "doubt", ms: 1900, say: echo(vague[0].quote) });
       flagged.current = vague.length > 0;
     }, 500);
     return () => clearTimeout(timer);
@@ -79,7 +80,7 @@ export function Workspace() {
     const parsed = requestSchema.safeParse({ request });
     if (!parsed.success) {
       setError(parsed.error.issues[0].message);
-      react({ face: "sad", ms: 2200, sound: "oops" });
+      react({ face: "sad", ms: 2200, say: "Uh oh" });
       input.current?.focus();
       return;
     }
@@ -103,7 +104,7 @@ export function Workspace() {
     setText("");
     setPhase("idle");
     burst({ x: innerWidth / 2, y: 185, count: 60, force: 8 });
-    react({ face: "done", ms: 2600, say: "All done!", sound: "done" });
+    react({ face: "done", ms: 2600, say: "All done!", sound: "chime" });
     afterPaint(() => document.getElementById("guide")?.focus({ preventScroll: true }));
   }
 

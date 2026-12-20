@@ -1,4 +1,6 @@
 /** The bot's voice is a handful of tiny recorded clips. Pops and chimes are synthesised in the browser. */
+import { lineId, PHRASES, SPOKEN } from "./voice-lines";
+
 const KEY = "briefready-muted";
 let audio: AudioContext | undefined, out: GainNode | undefined;
 let muted: boolean | undefined;
@@ -48,53 +50,48 @@ function note(from: number, to: number, at: number, length: number, level = 1, t
   osc.stop(t + length + 0.02);
 }
 
-/** Clips load once sound is first allowed, so they never slow the page down. */
-const LINES = ["hii", "done", "gotit", "yay", "oops", "hey", "copied"] as const;
-type Line = (typeof LINES)[number];
-const clips = new Map<Line, Promise<AudioBuffer | null>>();
-let speaking: AudioBufferSourceNode | undefined;
-const clip = (ac: AudioContext, name: Line) => {
-  let found = clips.get(name);
+/** Clips load when they are first needed, or just before for the everyday ones. */
+const clips = new Map<string, Promise<AudioBuffer | null>>();
+let speaking: { voice: AudioBufferSourceNode; level: GainNode } | undefined;
+const clip = (ac: AudioContext, id: string) => {
+  let found = clips.get(id);
   if (!found) {
-    found = fetch(`/voice/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => ac.decodeAudioData(b)).catch(() => { clips.delete(name); return null; });
-    clips.set(name, found);
+    found = fetch(`/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject())).then((b) => ac.decodeAudioData(b)).catch(() => { clips.delete(id); return null; });
+    clips.set(id, found);
   }
   return found;
 };
 
-async function speak(name: Line) {
-  const r = ready();
-  if (!r) return;
+/** Says the words in the bot's speech bubble, so the voice and the bubble always match. */
+export async function speak(text: string) {
+  const id = lineId(text), r = ready();
+  if (!r || !SPOKEN.has(id)) return;
   const [ac, dest] = r, asked = performance.now();
-  LINES.forEach((l) => void clip(ac, l));
-  const buffer = await clip(ac, name);
+  const loading = clip(ac, id);
+  PHRASES.forEach((p) => void clip(ac, p));
+  const buffer = await loading;
   // A line that arrives late would no longer match what the bot is doing.
   if (!buffer || isMuted() || performance.now() - asked > 1500) return;
-  try { speaking?.stop(); } catch { /* Already finished. */ }
+  const t = ac.currentTime;
+  if (speaking) {
+    // Fade the last line out rather than cutting it off with a click.
+    speaking.level.gain.setTargetAtTime(0, t, 0.02);
+    speaking.voice.stop(t + 0.12);
+  }
   const voice = ac.createBufferSource(), level = ac.createGain();
   voice.buffer = buffer;
   // No two lines come out exactly the same.
-  voice.playbackRate.value = 0.97 + Math.random() * 0.06;
-  level.gain.value = 1.9;
+  voice.playbackRate.value = 0.98 + Math.random() * 0.04;
+  level.gain.value = 1.7;
   voice.connect(level).connect(dest);
-  voice.start();
-  speaking = voice;
+  voice.start(t);
+  speaking = { voice, level };
 }
 
-const chime = () => [784, 1047, 1319].forEach((f, i) => note(f, f, i * 0.07, 0.32, 0.16));
-
 export const SOUNDS = {
-  pop: () => note(320, 920, 0, 0.09, 0.4),
-  tap: () => note(260, 520, 0, 0.06, 0.12),
-  chime,
-  hii: () => void speak("hii"),
-  hmm: () => { note(300, 280, 0, 0.14, 0.2); note(290, 420, 0.15, 0.2, 0.2); },
-  hey: () => void speak("hey"),
-  yay: () => void speak("yay"),
-  gotit: () => void speak("gotit"),
-  copied: () => void speak("copied"),
-  oops: () => void speak("oops"),
-  done: () => { chime(); void speak("done"); },
+  pop: () => note(320, 920, 0, 0.09, 0.3),
+  tap: () => note(260, 520, 0, 0.06, 0.1),
+  chime: () => [784, 1047, 1319].forEach((f, i) => note(f, f, i * 0.07, 0.32, 0.1)),
 };
 export type SoundName = keyof typeof SOUNDS;
 export const play = (name: SoundName) => SOUNDS[name]();

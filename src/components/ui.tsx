@@ -93,7 +93,7 @@ export function CopyButton({ label, text, tone = "solid", onCopied }: { label: s
   const onClick = async () => {
     const ok = await copyText(text());
     setState(ok ? "done" : "failed");
-    react(ok ? { face: "love", ms: 1800, say: "Copied!", sound: "copied" } : { face: "sad", ms: 1800, sound: "oops" });
+    react(ok ? { face: "love", ms: 1800, say: "Copied!" } : { face: "sad", ms: 1800, say: "Uh oh" });
     if (ok) onCopied?.();
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setState("idle"), 2500);

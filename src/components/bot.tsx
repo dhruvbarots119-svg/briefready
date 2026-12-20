@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COLS, FACES, plot, ROWS, type Face, type FaceName } from "./faces";
 import { calmMotion, cellFont, letterAt } from "./plane";
 import { burst, onReact, type Reaction } from "./signals";
-import { canPlay, play } from "./sound";
+import { canPlay, play, speak } from "./sound";
 
 export type BotMood = "idle" | "listen" | "watch" | "think" | "done";
 const W = 276, H = 174, S = 6;
@@ -15,11 +15,11 @@ const THINKING: FaceName[] = ["read", "date", "budget", "write"];
 
 /** What the bot does when someone pokes it. */
 const POKES: Reaction[] = [
-  { face: "wink", ms: 1500, say: "Hey!", sound: "hey" },
-  { face: "love", ms: 1700, say: "aww" },
-  { face: "dizzy", ms: 1600, say: "Uh oh", sound: "oops" },
-  { face: "cool", ms: 1900, say: "easy." },
-  { face: "star", ms: 1700, say: "Yay!", sound: "yay" },
+  { face: "wink", ms: 1500, say: "Hey!" },
+  { face: "love", ms: 1700, say: "Aww" },
+  { face: "dizzy", ms: 1600, say: "Uh oh" },
+  { face: "cool", ms: 1900, say: "Easy." },
+  { face: "star", ms: 1700, say: "Yay!" },
 ];
 
 type Spot = [number, number];
@@ -128,6 +128,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       if (r.sound) play(r.sound);
       clearTimeout(quiet);
       setSay(r.say ?? "");
+      if (r.say) void speak(r.say);
       if (r.say) quiet = setTimeout(() => setSay(""), r.ms);
       if (calm) { draw(performance.now()); setTimeout(() => draw(performance.now()), r.ms + 20); }
     };
@@ -239,7 +240,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       if (t - last > 24) { last = t; draw(t); }
       frame = requestAnimationFrame(loop);
     };
-    const greet = (): Reaction => ({ face: "greet", ms: 2400, say: "Hii!", sound: "hii" });
+    const greet = (): Reaction => ({ face: "greet", ms: 2400, say: "Hii!" });
     const wake = () => { active = performance.now(); };
     const onMove = (e: PointerEvent) => { mx = e.clientX; my = e.clientY; wake(); };
     // Sound is only allowed after a first touch, so the spoken "hii" waits for it if needed.

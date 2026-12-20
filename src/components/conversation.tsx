@@ -38,7 +38,7 @@ export function Conversation({ doc, patch, active, onActive, onPoint, onBrief }:
       rounds: [...doc.rounds, { asked, reply, settled: r.settled, unclear: r.unclear, loose: r.loose }] });
     const all = fieldStatuses(r.points).every((d) => d.status === "confirmed");
     if (r.settled.length) burst({ x: innerWidth / 2, y: innerHeight / 2, count: 50, force: 7 });
-    react(all ? { face: "done", ms: 2600, say: "All done!", sound: "done" } : r.settled.length ? { face: "happy", ms: 2000, say: "Got it!", sound: "gotit" } : { face: "doubt", ms: 2200, say: "Hmm?", sound: "hmm" });
+    react(all ? { face: "done", ms: 2600, say: "All done!", sound: "chime" } : r.settled.length ? { face: "happy", ms: 2000, say: "Got it!" } : { face: "doubt", ms: 2200, say: "Sorry?" });
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const note = document.getElementById("sorted");
       note?.focus({ preventScroll: true });

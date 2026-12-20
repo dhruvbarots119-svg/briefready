@@ -52,7 +52,7 @@ export function Brief({ doc, patch, open, onOpen, onHover, onQuote }: Props) {
     onOpen(null);
     if (change.status === "confirmed" && old.status !== "confirmed") {
       const finished = fieldStatuses(points).every((d) => d.status === "confirmed");
-      react(finished ? { face: "done", ms: 2600, say: "All done!", sound: "done" } : { face: "happy", ms: 1400, say: "Got it!", sound: "gotit" });
+      react(finished ? { face: "done", ms: 2600, say: "All done!", sound: "chime" } : { face: "happy", ms: 1400, say: "Got it!" });
     }
     requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`line-${id}`)?.focus({ preventScroll: true })));
   }

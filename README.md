@@ -86,7 +86,7 @@ flowchart TD
 | Instrument Sans and Geist Mono (SIL Open Font License), through `next/font` | Typefaces, served from the app itself |
 | Canvas 2D, Web Audio, Web Speech and Clipboard browser APIs | Robot, planes and pointer, sound effects, dictation and reading aloud, copying |
 | Gemini API (optional, called over REST, no SDK) | Extra extraction |
-| Kokoro-82M, through `kokoro-js` (Apache 2.0) | Generated the robot's seven voice clips before release. It isn't part of the app. |
+| Kokoro-82M, through `kokoro-js` (Apache 2.0) | Generated the robot's voice clips before release. It isn't part of the app. |
 | Vercel | Hosting |
 
 There is no database and there are no accounts. Projects are kept in the browser's local storage.
