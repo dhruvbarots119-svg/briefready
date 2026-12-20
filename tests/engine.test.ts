@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeRequest } from "@/lib/engine/analyze";
 import { FIELDS } from "@/lib/engine/fields";
-import { allToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, questionsToMarkdown, TBC } from "@/lib/engine/outputs";
+import { allToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, questionsToMarkdown, replyText, TBC } from "@/lib/engine/outputs";
 import { findQuote } from "@/lib/engine/text";
 import type { FieldId, Point } from "@/lib/engine/types";
 import { findVagueTerms } from "@/lib/engine/vague";
@@ -165,6 +165,13 @@ describe("brief", () => {
     const row = buildBrief(analyzeRequest("We already have a domain.").points).find((r) => r.field === "hosting")!;
     expect(row.value).toContain("Hosting: To be confirmed");
     expect(row.resolved).toBe(false);
+  });
+});
+
+describe("reply", () => {
+  it("wraps the questions in a message and skips blank ones", () => {
+    const text = replyText([{ id: "a", field: "budget", text: "What is the budget?" }, { id: "b", field: "extra", text: " " }], "Hello!");
+    expect(text).toBe("Hello!\n\n1. What is the budget?\n\nThank you!");
   });
 });
 

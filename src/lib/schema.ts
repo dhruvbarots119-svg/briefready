@@ -6,7 +6,7 @@ export const requestSchema = z.object({
   request: z
     .string()
     .max(MAX_REQUEST, `Keep the request under ${MAX_REQUEST.toLocaleString("en-IN")} characters.`)
-    .refine((s) => /[\p{L}\p{N}]/u.test(s), "Paste a request first, then review it."),
+    .refine((s) => /[\p{L}\p{N}]/u.test(s), "Paste your client’s message first."),
 });
 
 const status = z.enum(["confirmed", "unclear", "missing"]);

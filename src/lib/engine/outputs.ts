@@ -133,6 +133,13 @@ export function questionsToMarkdown(questions: Question[]): string {
   return questions.filter((q) => q.text.trim()).map((q, i) => `${i + 1}. ${line(q.text)}`).join("\n");
 }
 
+export const REPLY_INTRO = "Hi! Thanks for your message. Before I give you a price, I have a few quick questions:";
+
+/** The finished message a freelancer can paste straight into a chat or email. */
+export function replyText(questions: Question[], intro = REPLY_INTRO): string {
+  return [intro.trim(), questionsToMarkdown(questions), "Thank you!"].filter(Boolean).join("\n\n");
+}
+
 export interface Decision { field: FieldId; label: string; why: string }
 
 export function buildDecisions(points: Point[]): Decision[] {

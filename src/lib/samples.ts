@@ -15,3 +15,10 @@ export const SAMPLES: Sample[] = [
     text: "Our sales team hates the current CRM and we want to rebuild it. It should be fast, user-friendly and scalable. The new system must import contacts from Excel and show a dashboard with monthly reports.\n\nIt should also integrate with our accounting software. Not sure if we need a mobile app or just web. The budget is around ₹5 lakh but the board will decide. We need this ASAP, definitely before the end of March. The project is done when all 12 sales staff have moved off the old CRM.",
   },
 ];
+
+/** Short messages that type themselves in the empty box. Submitting an empty box runs the one on show. */
+export const GHOSTS = [
+  SAMPLES[0].text,
+  "Hi! I need an online shop for my bakery. Something clean and modern. Can you finish it soon? Please keep it cheap.",
+  "Our clinic needs a booking app. Patients should pay online and get reminders. How much will it cost?",
+];
