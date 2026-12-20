@@ -71,7 +71,7 @@ export function Findings(props: Props) {
 function GroupHead({ id, title, intro }: { id: string; title: string; intro: string }) {
   return (
     <>
-      <h3 id={id} className="text-2xl font-semibold tracking-[-0.02em]">{title}</h3>
+      <h2 id={id} className="text-2xl font-semibold tracking-[-0.02em]">{title}</h2>
       <p className="mt-1 text-soft">{intro}</p>
     </>
   );

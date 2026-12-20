@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import type { Status } from "@/lib/engine/types";
 
-type IconName = "check" | "question" | "copy" | "plus" | "close" | "reset" | "chevron" | "arrow";
+type IconName = "check" | "question" | "copy" | "plus" | "close" | "reset" | "chevron" | "arrow" | "mic" | "send" | "listen" | "paste" | "find";
 const PATHS: Record<IconName, ReactNode> = {
   check: <path d="m3.8 8.4 2.8 2.8 5.6-6.4" />,
   question: <path d="M5.9 6.1a2.1 2.1 0 1 1 3.2 1.8C8.3 8.4 8 8.8 8 9.6M8 12v.1" />,
@@ -12,6 +12,11 @@ const PATHS: Record<IconName, ReactNode> = {
   close: <path d="m4.5 4.5 7 7M11.5 4.5l-7 7" />,
   reset: <path d="M3 8a5 5 0 1 0 1.6-3.7M3 2.5v3h3" />,
   chevron: <path d="m4 6 4 4 4-4" />,
+  mic: <path d="M8 2a2 2 0 0 1 2 2v3.5a2 2 0 0 1-4 0V4a2 2 0 0 1 2-2ZM3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2" />,
+  send: <path d="M13.5 2.5 2 7.3l4.8 2 2 4.8zM6.8 9.3l6.7-6.8" />,
+  listen: <path d="M2.5 6.5v3h2.7L8.5 12V4L5.2 6.5zM11 6a2.8 2.8 0 0 1 0 4M12.7 4.2a5.4 5.4 0 0 1 0 7.6" />,
+  paste: <path d="M6 2.5h4v2H6zM10 3.5h2.5v10h-9v-10H6M6 8h4M6 10.5h2.5" />,
+  find: <path d="M11.2 7.1a4.1 4.1 0 1 1-8.2 0 4.1 4.1 0 0 1 8.2 0ZM10.2 10.2l3.3 3.3" />,
   arrow: <path d="M3 8h10M9 4l4 4-4 4" />,
 };
 
@@ -52,6 +57,7 @@ export function GrowField({ label, value, onChange, placeholder, className = "",
 
 export const button = {
   solid: "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-5 text-base font-medium text-paper hover:bg-[#333] disabled:opacity-40",
+  mark: "press inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-mark px-6 text-lg font-semibold text-ink hover:bg-[#ffc526]",
   soft: "press inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-mist px-5 text-base font-medium text-ink hover:bg-hair",
   text: "press inline-flex min-h-11 items-center gap-1.5 rounded-full text-base font-medium underline decoration-edge underline-offset-4 hover:decoration-ink",
   icon: "press inline-flex size-10 shrink-0 items-center justify-center rounded-full text-soft hover:bg-mist hover:text-ink",
@@ -76,7 +82,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export function CopyButton({ label, text, tone = "solid" }: { label: string; text: () => string; tone?: "solid" | "soft" }) {
+export function CopyButton({ label, text, tone = "solid" }: { label: string; text: () => string; tone?: "solid" | "soft" | "mark" }) {
   const [state, setState] = useState<"idle" | "done" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const onClick = async () => {
