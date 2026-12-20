@@ -168,6 +168,16 @@ describe("brief", () => {
   });
 });
 
+describe("partly settled fields", () => {
+  it("keeps the open part visible in the brief and the decisions", () => {
+    const { points } = analyzeRequest(SAMPLES.find((s) => s.id === "crm")!.text);
+    const rows = buildBrief(points);
+    expect(rows.find((r) => r.field === "project")!.value).toBe("CRM (rebuild)\nPlatform: To be confirmed");
+    expect(rows.find((r) => r.field === "integrations")!.value).toBe("Excel\nAnything else: To be confirmed");
+    expect(buildDecisions(points).map((d) => d.field)).toEqual(expect.arrayContaining(["project", "integrations"]));
+  });
+});
+
 describe("questions", () => {
   it("always gives 5 to 8, with deadline first and style last", () => {
     const full = "We need a website with home, about and contact pages so that customers can order food and pay by UPI, with WhatsApp updates. Budget is ₹50,000. Live by 15 March 2027. I will approve everything. We will provide the content. We have a domain and hosting. Make it look like example.com. The project is done when a test order arrives by email.";

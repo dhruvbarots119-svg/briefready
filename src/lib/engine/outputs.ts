@@ -6,7 +6,7 @@ export const TBC = "To be confirmed";
 /** A field is settled only if something is confirmed and nothing is left open. */
 export function isOpen(points: Point[], field: FieldId): boolean {
   const mine = points.filter((p) => p.field === field);
-  return !mine.some((p) => p.status === "confirmed" && p.detail.trim()) || mine.some((p) => p.status === "missing");
+  return !mine.some((p) => p.status === "confirmed" && p.detail.trim()) || mine.some((p) => p.status !== "confirmed");
 }
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -19,7 +19,7 @@ export function buildBrief(points: Point[]): BriefRow[] {
     const confirmed = mine.filter((p) => p.status === "confirmed" && p.detail.trim());
     if (!field.essential && !confirmed.length) continue;
     const gaps = confirmed.length
-      ? mine.filter((p) => p.status === "missing").map((p) => `${p.label}: ${TBC}`)
+      ? [...new Set(mine.filter((p) => p.status !== "confirmed").map((p) => `${p.label === field.label ? "Anything else" : p.label}: ${TBC}`))]
       : [];
     const values = [...new Set(confirmed.map((p) => capital(p.detail.trim())))];
     rows.push({
