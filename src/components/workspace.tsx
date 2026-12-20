@@ -23,7 +23,7 @@ import { Wordmark } from "./wordmark";
 
 type Phase = "idle" | "folding" | "working";
 
-const STAGES = ["Reading the message", "Looking for a date", "Looking for a budget", "Writing your questions"];
+const STAGES = ["Reading the message", "Looking for a date", "Looking for a budget", "Spotting vague words", "Writing your questions"];
 const CLIENT_TIMEOUT = 12_000;
 
 async function fetchReview(request: string): Promise<Analysis> {
@@ -95,7 +95,7 @@ export function Workspace() {
     window.scrollTo({ top: 0 });
     for (let i = 0; i < STAGES.length; i++) {
       setStage(i);
-      await wait(calm ? 250 : 650);
+      await wait(calm ? 400 : 1400);
     }
     const result = await pending;
     // Examples share one slot, so trying a few doesn't fill up the list.
@@ -130,7 +130,12 @@ export function Workspace() {
             <Projects projects={projects} />
           </div>
         )}
-        {phase === "working" && <p role="status" className="sr-only">{STAGES[stage]}…</p>}
+        {phase === "working" && (
+          <div role="status" className="mx-auto -mt-6 mb-auto pb-8 text-center">
+            <p key={stage} className="reveal text-[1.25rem] font-medium tracking-[-0.02em]">{STAGES[stage]}…</p>
+            <ol aria-hidden="true" className="mt-3 flex justify-center gap-1.5">{STAGES.map((s, i) => <li key={s} className={`h-1.5 w-8 rounded-full transition-colors duration-500 ${i <= stage ? "bg-ink" : "bg-hair"}`} />)}</ol>
+          </div>
+        )}
         {doc && <Desk key={doc.id} doc={doc} onReuse={() => { setText(doc.request); leaveProject(); afterPaint(() => input.current?.focus()); }} />}
       </main>
 

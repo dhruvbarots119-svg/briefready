@@ -11,7 +11,7 @@ const W = 276, H = 174, S = 6;
 // The head in tiles: 30 wide and 20 tall, with the screen three tiles in from its edge.
 const HX = 48, HY = 30, HW = 30, HH = 20;
 const SX = HX + 3 * S, SY = HY + 3 * S;
-const THINKING: FaceName[] = ["read", "date", "budget", "write"];
+const THINKING: FaceName[] = ["read", "date", "budget", "doubt", "write"];
 
 /** What the bot does when someone pokes it. */
 const POKES: Reaction[] = [

@@ -97,6 +97,7 @@ There is no database and there are no accounts. Projects are kept in the browser
 ## AI disclosure
 
 - **Building it:** the code, tests, interface text and documentation were written with **Claude Code** (Claude Opus 5.5) during the build window, working from the author's product specification.
+- **The robot's voice:** the short clips in `public/voice/` were made once, offline, with the open **Kokoro-82M** speech model (`kokoro-js`, Apache-2.0), and each clip was checked by transcribing it with **Whisper** (`Xenova/whisper-base.en` via `@huggingface/transformers`). Neither runs in the app.
 - **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app currently runs **without** a key, so its results come from the rules engine. The footer says which was used.
 
 ## Privacy and limits
