@@ -1,23 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Schibsted_Grotesk } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 
-const schibsted = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin", "latin-ext"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin", "latin-ext"] });
 
 const description =
-  "Paste a vague project request. See what is confirmed, unclear and missing, then get a draft brief and the questions to ask your client.";
+  "Paste a client’s message. See what they forgot to tell you, then get a draft brief and the questions to send back.";
 
 export const metadata: Metadata = {
-  title: "BriefReady: turn a vague request into a clear brief",
+  title: "BriefReady: find out what your client forgot to tell you",
   description,
   openGraph: { title: "BriefReady", description, type: "website" },
 };
 
-export const viewport: Viewport = { themeColor: "#17315c" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${schibsted.variable} antialiased`}>
+    <html lang="en" className={`${geist.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

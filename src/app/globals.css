@@ -1,37 +1,30 @@
 @import "tailwindcss";
 
+/* Black, white and one yellow. Greys are tints of black, nothing else. */
 @theme {
-  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f1f4f7;
-  --color-sheet: #ffffff;
-  --color-ink: #17202b;
-  --color-soft: #4d5b6b;
-  --color-line: #d5dce4;
-  --color-edge: #7b8998;
-  --color-brand: #17315c;
-  --color-brand-deep: #0e2144;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #ffffff;
+  --color-mist: #f5f5f5;
+  --color-hair: #e3e3e3;
+  --color-edge: #8a8a8a;
+  --color-soft: #5e5e5e;
+  --color-ink: #0a0a0a;
   --color-mark: #ffd257;
-  --color-ok: #0b5a37;
-  --color-ok-bg: #d8f1e2;
-  --color-warn: #734500;
-  --color-warn-bg: #ffebbd;
-  --color-gap: #93241a;
-  --color-gap-bg: #fce2de;
+  --color-mark-soft: #fff3cf;
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: light;
 }
 
-html {
-  scroll-padding-top: 5rem;
-}
-
 body {
-  background: var(--color-canvas);
+  background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  caret-color: var(--color-brand);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  caret-color: var(--color-ink);
 }
 
 ::selection {
@@ -40,24 +33,33 @@ body {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-  border-radius: 4px;
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.on-black :focus-visible {
+  outline-color: var(--color-mark);
 }
 
 h1,
-h2 {
+h2,
+h3 {
   text-wrap: balance;
+}
+p {
+  text-wrap: pretty;
 }
 
 button,
-select,
-input[type="checkbox"] {
+label:has(input) {
   cursor: pointer;
 }
 
-button:disabled {
-  cursor: default;
+.press {
+  transition: transform 160ms var(--ease-settle), background-color 160ms, color 160ms, opacity 160ms;
+}
+.press:active {
+  transform: scale(0.97);
 }
 
 /* A textarea that grows with its text: a hidden copy sets the height. */
@@ -73,67 +75,93 @@ button:disabled {
 .grow-field > textarea {
   resize: none;
   overflow: hidden;
+  background: transparent;
+  transition: background-color 160ms;
 }
 .grow-field > textarea,
 .grow-field::after {
   grid-area: 1 / 1;
   min-width: 0;
-  padding: 0.3rem 0.5rem;
+  padding: 0.375rem 0.75rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: 10px;
   font: inherit;
+  letter-spacing: inherit;
   overflow-wrap: anywhere;
 }
-.grow-field > textarea {
-  background: transparent;
-  border-color: var(--color-edge);
-  transition: border-color 150ms, background-color 150ms;
-}
 .grow-field > textarea:hover {
-  border-color: var(--color-ink);
+  background: var(--color-mist);
 }
 .grow-field > textarea:focus {
-  background: var(--color-sheet);
-  border-color: var(--color-brand);
-  outline: 1px solid var(--color-brand);
+  background: var(--color-paper);
+  border-color: var(--color-ink);
+  outline: 1px solid var(--color-ink);
 }
 .grow-field > textarea::placeholder {
   color: var(--color-soft);
   opacity: 1;
 }
+.grow-field.boxed > textarea {
+  background: var(--color-paper);
+  border-color: var(--color-edge);
+}
 
-/* Each kind of highlight has its own underline, so colour is never the only cue. */
+/* Each highlight differs by line as well as fill, so colour is never the only cue. */
 .hl {
   color: inherit;
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
-  border-radius: 2px;
-  padding-block: 2px;
-  transition: background-color 150ms;
+  text-decoration: underline transparent 2px;
+  text-underline-offset: 5px;
+  border-radius: 4px;
+  padding-block: 3px;
+  transition: background-color 160ms;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .hl-confirmed {
-  background: var(--color-ok-bg);
-  text-decoration-color: var(--color-ok);
-}
-.hl-unclear {
-  background: var(--color-warn-bg);
-  text-decoration-color: var(--color-warn);
-  text-decoration-style: dashed;
+  text-decoration-color: var(--color-ink);
 }
 .hl-vague {
-  text-decoration-color: var(--color-gap);
-  text-decoration-style: wavy;
-  text-decoration-thickness: 1.5px;
+  background: var(--color-mark-soft);
+  text-decoration-color: var(--color-ink);
+  text-decoration-style: dotted;
 }
-.hl-active,
-.hl:hover,
-.hl:target {
+.hl-unclear {
   background: var(--color-mark);
 }
+a.hl:hover {
+  background: var(--color-mark);
+}
+.hl-active,
+a.hl-active:hover {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  text-decoration-color: transparent;
+}
 
-.row:target {
-  background: #fff6d8;
+.frost {
+  background: rgb(255 255 255 / 0.78);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0.2;
+    transform: scale(0.94);
+    filter: blur(4px);
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.arrive {
+  animation: arrive 420ms var(--ease-settle) backwards;
+  animation-delay: calc(var(--i) * 28ms);
+}
+.reveal {
+  animation: reveal 220ms var(--ease-settle);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -142,7 +170,18 @@ button:disabled {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::after {
+    animation: none !important;
     transition: none !important;
+  }
+  .press:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .frost {
+    background: var(--color-paper);
+    backdrop-filter: none;
   }
 }
