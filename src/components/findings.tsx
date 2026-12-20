@@ -1,113 +1,158 @@
 "use client";
 
-import { useState } from "react";
-import { FIELD } from "@/lib/engine/fields";
+import { useState, type KeyboardEvent } from "react";
+import { FIELD, QUESTION_ORDER } from "@/lib/engine/fields";
 import type { FieldId, Point, Status, VagueFlag } from "@/lib/engine/types";
 import { button, GrowField, Icon, RemoveButton, STATUS_LABEL, StatusDot } from "./ui";
 
-const GROUPS: { status: Status; title: string; intro: string }[] = [
-  { status: "missing", title: "Missing", intro: "Decisions the request doesn’t settle. Ask about these before you quote." },
-  { status: "unclear", title: "Unclear", intro: "Mentioned, but not firm enough to build on." },
-  { status: "confirmed", title: "Confirmed", intro: "Stated in the client’s own words. Safe to put in the brief." },
-];
-
 interface Props {
   points: Point[];
-  vague: VagueFlag[];
   whys: Partial<Record<FieldId, string>>;
   open: string | null;
   onOpen: (id: string | null) => void;
   onHover: (id: string | null) => void;
   onQuote: (id: string) => void;
+  onAnswer: (id: string, patch: Partial<Point>) => void;
   onSave: (id: string, patch: Partial<Point>, why?: string) => void;
   onRemove: (id: string) => void;
   onAdd: () => void;
-  onVague: (vague: VagueFlag[]) => void;
 }
 
+/** Everything still undecided, with a box for each answer, then what the client already made clear. */
 export function Findings(props: Props) {
-  const { points, vague, onVague, onHover, onQuote } = props;
-  return (
-    <div className="grid gap-12">
-      {GROUPS.map((g) => {
-        const mine = points.filter((p) => p.status === g.status);
-        if (!mine.length && g.status !== "confirmed") return null;
-        return (
-          <section key={g.status} aria-labelledby={`group-${g.status}`}>
-            <GroupHead id={`group-${g.status}`} title={g.title} intro={g.intro} />
-            {mine.length ? (
-              <ul className="mt-4 border-t border-hair">
-                {mine.map((p) => <Row key={p.id} point={p} {...props} />)}
-              </ul>
-            ) : <p className="mt-4 border-t border-hair py-5 text-soft">Nothing is confirmed yet.</p>}
-            {g.status === "confirmed" && (
-              <button type="button" className={`${button.text} mt-3`} onClick={props.onAdd}><Icon name="plus" /> Add a feature</button>
-            )}
-          </section>
-        );
-      })}
+  const { points } = props;
+  // Answered rows stay where they are, so the list never jumps while someone is typing down it.
+  const [first] = useState(() => new Map(points.map((p) => [p.id, p])));
+  const asked = (p: Point) => p.status !== "confirmed" || (first.has(p.id) && first.get(p.id)!.status !== "confirmed");
+  const rank = (p: Point) => QUESTION_ORDER.indexOf(p.field);
+  const toDecide = points.filter(asked).sort((a, b) => rank(a) - rank(b));
+  const clear = points.filter((p) => !asked(p));
+  const waiting = toDecide.filter((p) => p.status !== "confirmed").length;
 
-      <section aria-labelledby="group-vague">
-        <GroupHead id="group-vague" title="Vague words" intro={vague.length ? "These can’t be built, priced or tested as written." : "No vague words found in this request."} />
-        {vague.length > 0 && (
-          <ul className="mt-4 border-t border-hair">
-            {vague.map((v) => (
-              <li key={v.id} id={v.id} className="flex scroll-mt-40 items-start gap-3 border-b border-hair py-4" onMouseEnter={() => onHover(v.id)} onMouseLeave={() => onHover(null)}>
-                <div className="min-w-0 flex-1">
-                  <a href={`#mark-${v.id}`} onClick={(e) => { e.preventDefault(); onQuote(v.id); }} className="hl hl-vague font-medium">{v.quote}</a>
-                  <GrowField className="mt-1 -ml-3 text-soft" label={`Why “${v.quote}” is vague`} value={v.why}
-                    onChange={(why) => onVague(vague.map((x) => (x.id === v.id ? { ...x, why } : x)))} />
-                </div>
-                <RemoveButton label={`Remove vague word ${v.quote}`} onClick={() => onVague(vague.filter((x) => x.id !== v.id))} />
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </div>
-  );
-}
-
-function GroupHead({ id, title, intro }: { id: string; title: string; intro: string }) {
   return (
     <>
-      <h2 id={id} className="text-xl font-medium tracking-[-0.02em]">{title}</h2>
-      <p className="mt-1 text-soft">{intro}</p>
+      <section aria-labelledby="group-open">
+        <h3 id="group-open" className="text-xl font-medium tracking-[-0.02em]">{waiting ? `Still to decide (${waiting})` : "Everything is decided"}</h3>
+        <p className="mt-1 text-soft">{waiting ? "Type what your client tells you. It goes straight into the brief." : "Your brief is complete and ready to share."}</p>
+        <ul className="mt-4 border-t border-hair">
+          {toDecide.map((p) => <OpenRow key={p.id} point={p} original={first.get(p.id)} {...props} />)}
+        </ul>
+      </section>
+      <section aria-labelledby="group-clear" className="mt-10">
+        <h3 id="group-clear" className="text-xl font-medium tracking-[-0.02em]">Already clear{clear.length > 0 && ` (${clear.length})`}</h3>
+        <p className="mt-1 text-soft">{clear.length ? "Confirmed in your client’s own words." : "Your client hasn’t confirmed anything yet."}</p>
+        {clear.length > 0 && <ul className="mt-4 border-t border-hair">{clear.map((p) => <ClearRow key={p.id} point={p} {...props} />)}</ul>}
+        <button type="button" className={`${button.text} mt-3`} onClick={props.onAdd}><Icon name="plus" /> Add a feature</button>
+      </section>
     </>
   );
 }
 
-function Row({ point: p, whys, open, onOpen, onHover, onQuote, onSave, onRemove }: Props & { point: Point }) {
-  const expanded = open === p.id;
-  const group = FIELD[p.field].label;
-  const why = whys[p.field] ?? FIELD[p.field].why;
-  const reason = p.status === "missing" ? why : p.note;
-  const answer = p.detail.trim();
+function StatusTag({ status }: { status: Status }) {
+  const tone = { confirmed: "bg-ink text-paper", unclear: "bg-mark", missing: "border border-dashed border-edge text-soft" }[status];
+  return <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-sm font-medium ${tone}`}>{STATUS_LABEL[status]}</span>;
+}
+
+function Quote({ point: p, onQuote }: { point: Point; onQuote: (id: string) => void }) {
+  return <a href={`#mark-${p.id}`} onClick={(e) => { e.preventDefault(); onQuote(p.id); }} className={`hl hl-${p.status === "confirmed" ? "confirmed" : "unclear"}`}>“{p.quote}”</a>;
+}
+
+function MoreButton({ point: p, expanded, onOpen }: { point: Point; expanded: boolean; onOpen: Props["onOpen"] }) {
   return (
-    <li id={p.id} className="scroll-mt-40 border-b border-hair" onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)}>
-      <div className="flex items-start gap-4 py-4">
-        <StatusDot status={p.status} className="mt-0.5 size-6" />
-        <div className="min-w-0 flex-1">
-          <p className="leading-7 font-medium">
-            <span className="sr-only">{STATUS_LABEL[p.status]}: </span>{p.label}
-            {answer && answer.toLowerCase() !== p.label.toLowerCase() && <span className="font-normal">: {answer}</span>}
-            {p.label !== group && !answer && <span className="font-normal text-soft"> ({group.toLowerCase()})</span>}
-          </p>
-          {p.quote && (
-            <p className="mt-1"><span className="text-soft">They said </span>
-              <a href={`#mark-${p.id}`} onClick={(e) => { e.preventDefault(); onQuote(p.id); }} className={`hl hl-${p.status === "confirmed" ? "confirmed" : "unclear"}`}>“{p.quote}”</a>
-            </p>
+    <button id={`toggle-${p.id}`} type="button" aria-expanded={expanded} aria-label={`More options for ${p.label}`} title="More options" onClick={() => onOpen(expanded ? null : p.id)} className={button.icon}>
+      <Icon name="chevron" className={`size-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+    </button>
+  );
+}
+
+function OpenRow({ point: p, original, whys, open, onOpen, onHover, onQuote, onAnswer, onSave, onRemove }: Props & { point: Point; original?: Point }) {
+  const expanded = open === p.id, group = FIELD[p.field].label, done = p.status === "confirmed";
+  const why = whys[p.field] ?? FIELD[p.field].why;
+  return (
+    <li id={p.id} className="scroll-mt-28 border-b border-hair" onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)}>
+      <div className="flex items-start gap-1 py-4">
+        <div className="grid min-w-0 flex-1 gap-x-5 gap-y-3 sm:grid-cols-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <label htmlFor={`quick-${p.id}`} className="font-medium">{p.label}{p.label !== group && <span className="font-normal text-soft"> ({group.toLowerCase()})</span>}</label>
+              <StatusTag status={p.status} />
+            </div>
+            {p.quote && <p className="mt-1.5"><span className="text-soft">They said </span><Quote point={p} onQuote={onQuote} /></p>}
+            <p className="mt-1 text-[0.9375rem] leading-snug text-soft">{p.status === "unclear" ? p.note : why}</p>
+          </div>
+          {!expanded && (
+            <AnswerField key={done ? p.detail : "open"} id={`quick-${p.id}`} value={done ? p.detail : ""}
+              onCommit={(detail) => onAnswer(p.id, detail
+                ? { detail, status: "confirmed", source: "user", note: "Confirmed by you." }
+                // Clearing an answer puts the point back as the review found it.
+                : original ? { detail: original.detail, status: original.status, source: original.source, note: original.note } : { detail: "", status: "unclear" })} />
           )}
-          {p.status !== "confirmed" && <p className="mt-1 text-soft">{reason}</p>}
         </div>
-        <button id={`toggle-${p.id}`} type="button" aria-expanded={expanded} onClick={() => onOpen(expanded ? null : p.id)}
-          className="press -mr-3 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-full px-3 text-base font-medium hover:bg-mist">
-          {p.status === "confirmed" ? "Edit" : "Answer"}<span className="sr-only"> {p.label}</span>
-          <Icon name="chevron" className={`size-4 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
-        </button>
+        <MoreButton point={p} expanded={expanded} onOpen={onOpen} />
       </div>
-      {expanded && <Editor point={p} reason={reason} onCancel={() => onOpen(null)} onRemove={() => onRemove(p.id)} onSave={(patch, w) => onSave(p.id, patch, w)} />}
+      {expanded && <Editor point={p} reason={p.status === "missing" ? why : p.note} onCancel={() => onOpen(null)} onRemove={() => onRemove(p.id)} onSave={(patch, w) => onSave(p.id, patch, w)} />}
     </li>
+  );
+}
+
+/** Saves when you press Enter or move on. Enter also jumps to the next empty answer. */
+function AnswerField({ id, value, onCommit }: { id: string; value: string; onCommit: (text: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  const commit = () => { if (draft.trim() !== value.trim()) onCommit(draft.trim()); };
+  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    if (e.key === "Escape") setDraft(value);
+    if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+    e.preventDefault();
+    const all = [...document.querySelectorAll<HTMLTextAreaElement>("[data-answer]")];
+    const next = all.slice(all.indexOf(e.currentTarget) + 1).find((el) => !el.value.trim());
+    if (next) next.focus();
+    else e.currentTarget.blur();
+  }
+  return (
+    <div className={`grow-field answer self-start ${value ? "answered" : ""}`} data-value={draft || "Type their answer"}>
+      <textarea id={id} data-answer rows={1} value={draft} placeholder="Type their answer" enterKeyHint="next"
+        onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={onKeyDown} />
+      {value && <Icon name="check" className="pointer-events-none absolute top-3.5 right-3 size-4" />}
+    </div>
+  );
+}
+
+function ClearRow({ point: p, open, onOpen, onHover, onQuote, onSave, onRemove }: Props & { point: Point }) {
+  const expanded = open === p.id, answer = p.detail.trim();
+  return (
+    <li id={p.id} className="scroll-mt-28 border-b border-hair" onMouseEnter={() => onHover(p.id)} onMouseLeave={() => onHover(null)}>
+      <div className="flex items-start gap-3 py-3">
+        <StatusDot status="confirmed" className="mt-2 size-6" />
+        <div className="min-w-0 flex-1 py-1.5">
+          <p><span className="sr-only">Confirmed: </span><span className="font-medium">{p.label}</span>{answer && answer.toLowerCase() !== p.label.toLowerCase() && `: ${answer}`}</p>
+          {p.quote && <p className="mt-0.5 text-[0.9375rem]"><span className="text-soft">They said </span><Quote point={p} onQuote={onQuote} /></p>}
+        </div>
+        <MoreButton point={p} expanded={expanded} onOpen={onOpen} />
+      </div>
+      {expanded && <Editor point={p} reason={p.note} onCancel={() => onOpen(null)} onRemove={() => onRemove(p.id)} onSave={(patch, w) => onSave(p.id, patch, w)} />}
+    </li>
+  );
+}
+
+/** Words that sound like an instruction but can't be priced, each with the reason. */
+export function VagueWords({ vague, onVague, onHover, onQuote }: { vague: VagueFlag[]; onVague: (vague: VagueFlag[]) => void; onHover: (id: string | null) => void; onQuote: (id: string) => void }) {
+  if (!vague.length) return null;
+  return (
+    <section aria-labelledby="group-vague" className="mt-6 border-t border-hair pt-5">
+      <h3 id="group-vague" className="font-medium">Vague words to watch</h3>
+      <ul className="mt-2">
+        {vague.map((v) => (
+          <li key={v.id} id={v.id} className="flex scroll-mt-28 items-start gap-1 py-1.5" onMouseEnter={() => onHover(v.id)} onMouseLeave={() => onHover(null)}>
+            <div className="min-w-0 flex-1">
+              <a href={`#mark-${v.id}`} onClick={(e) => { e.preventDefault(); onQuote(v.id); }} className="hl hl-vague font-medium">{v.quote}</a>
+              <GrowField className="-ml-3 text-[0.9375rem] leading-snug text-soft" label={`Why “${v.quote}” is vague`} value={v.why}
+                onChange={(why) => onVague(vague.map((x) => (x.id === v.id ? { ...x, why } : x)))} />
+            </div>
+            <RemoveButton label={`Remove vague word ${v.quote}`} onClick={() => onVague(vague.filter((x) => x.id !== v.id))} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -131,7 +176,7 @@ function Editor({ point: p, reason, onSave, onCancel, onRemove }: {
   }
 
   return (
-    <form className="reveal mb-5 ml-0 rounded-2xl bg-mist p-4 sm:ml-10 sm:p-5" onSubmit={(e) => { e.preventDefault(); if (!needsAnswer) save(); }}
+    <form className="reveal mb-5 rounded-2xl bg-mist p-4 sm:p-5" onSubmit={(e) => { e.preventDefault(); if (!needsAnswer) save(); }}
       onKeyDown={(e) => { if (e.key === "Escape") onCancel(); }}>
       <label htmlFor={`answer-${p.id}`} className="font-medium">{custom ? "Feature" : "Answer"}</label>
       <div className="grow-field boxed mt-1.5" data-value={detail || "Type what the client told you"}>

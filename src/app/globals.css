@@ -101,6 +101,7 @@ label:has(input) {
   background: var(--color-paper);
   border-color: var(--color-ink);
   outline: 1px solid var(--color-ink);
+  outline-offset: 0;
 }
 .grow-field > textarea::placeholder {
   color: var(--color-soft);
@@ -109,6 +110,25 @@ label:has(input) {
 .grow-field.boxed > textarea {
   background: var(--color-paper);
   border-color: var(--color-edge);
+}
+
+/* An answer box on the answers screen. Filled ones turn solid, like a tick. */
+.answer {
+  position: relative;
+}
+.answer > textarea,
+.answer::after {
+  padding: 0.5625rem 2.25rem 0.5625rem 0.875rem;
+  border-radius: 12px;
+}
+.answer > textarea {
+  background: var(--color-mist);
+  border-color: #dcdcdc;
+}
+.answer.answered > textarea {
+  background: var(--color-mark-soft);
+  border-color: var(--color-mark);
+  font-weight: 500;
 }
 
 /* Each highlight differs by line as well as fill, so colour is never the only cue. */
@@ -143,19 +163,22 @@ a.hl-active:hover {
   text-decoration-color: transparent;
 }
 
-/* The message box: a loose stack of paper that straightens when you write on it. */
+/* The message box: a stack of paper with real depth. It leans towards the pointer and fans out while you write. */
+.stack {
+  perspective: 1000px;
+}
 .sheet {
   position: relative;
-  rotate: -1.6deg;
-  transition: rotate 420ms var(--ease-settle);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--lean-x, 5deg)) rotateY(var(--lean-y, -3deg)) rotate(-1.4deg);
+  transition: transform 420ms var(--ease-settle);
 }
 .sheet:focus-within {
-  rotate: 0deg;
+  transform: none;
 }
 .sheet::before,
 .sheet::after,
 .sheet-top {
-  border: 1px solid #d6d6d6;
   border-radius: 1.125rem;
   background: var(--color-paper);
 }
@@ -164,20 +187,36 @@ a.hl-active:hover {
   content: "";
   position: absolute;
   inset: 0;
-  rotate: 3.2deg;
-  box-shadow: 0 8px 22px -16px rgb(0 0 0 / 0.22);
+  transition: transform 420ms var(--ease-settle);
+}
+.sheet::before {
+  background: linear-gradient(160deg, #ffdf85, var(--color-mark) 55%, #f2b81f);
+  box-shadow: 0 30px 50px -26px rgb(0 0 0 / 0.42), 0 10px 18px -12px rgb(0 0 0 / 0.2);
+  transform: translate3d(0, 5px, -44px) scale(1.045) rotate(4.6deg);
 }
 .sheet::after {
-  rotate: 1.5deg;
+  background: linear-gradient(160deg, #fff, #ececec);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 10px 20px -10px rgb(0 0 0 / 0.28);
+  transform: translate3d(0, 3px, -22px) scale(1.022) rotate(-2.8deg);
 }
+.sheet:focus-within::before {
+  transform: translate3d(0, 7px, -44px) scale(1.045) rotate(5.6deg);
+}
+.sheet:focus-within::after {
+  transform: translate3d(0, 4px, -22px) scale(1.022) rotate(-3.6deg);
+}
+/* The thin lines under the top sheet are the edges of more pages. */
 .sheet-top {
   position: relative;
-  z-index: 1;
-  box-shadow: 0 14px 34px -22px rgb(0 0 0 / 0.32);
-}
-.sheet:has(textarea:focus) .sheet-top {
-  border-color: var(--color-ink);
-  outline: 1px solid var(--color-ink);
+  background: linear-gradient(170deg, #fff 60%, #f8f8f8);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px rgb(0 0 0 / 0.06),
+    0 2px 0 #fff,
+    0 3px 0 #dcdcdc,
+    0 5px 0 #fff,
+    0 6px 0 #d2d2d2,
+    0 18px 30px -14px rgb(0 0 0 / 0.3);
 }
 
 /* Sending folds the page into a plane and throws it. */

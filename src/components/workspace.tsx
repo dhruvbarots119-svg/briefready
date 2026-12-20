@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from "react";
 import { analyzeRequest } from "@/lib/engine/analyze";
 import { findVagueTerms } from "@/lib/engine/vague";
 import { allToMarkdown, briefToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, questionsToMarkdown, REPLY_INTRO, replyText, TBC } from "@/lib/engine/outputs";
-import type { Analysis, Deliverable, FieldId, Question } from "@/lib/engine/types";
+import type { Analysis, BriefRow, Deliverable, FieldId, Point, Question } from "@/lib/engine/types";
 import { analysisSchema, requestSchema } from "@/lib/schema";
 import { Bot } from "./bot";
 import { Compose } from "./compose";
-import { Findings } from "./findings";
+import { Findings, VagueWords } from "./findings";
 import { calmMotion } from "./plane";
 import { PlanePointer } from "./plane-pointer";
 import { RequestText } from "./request-text";
@@ -33,7 +33,16 @@ interface Doc extends Analysis {
   questions?: Question[];
 }
 
-const TABS: { id: Tab; label: string }[] = [{ id: "reply", label: "Your reply" }, { id: "review", label: "What they said" }, { id: "brief", label: "Full brief" }];
+const TABS: { id: Tab; label: string }[] = [{ id: "reply", label: "Ask" }, { id: "review", label: "Answers" }, { id: "brief", label: "Brief" }];
+const RANK = { confirmed: 0, unclear: 1, missing: 2 };
+/** The brief reads as a short document, so related details sit together. */
+const BRIEF_PARTS: { title: string; fields: FieldId[] }[] = [
+  { title: "The project", fields: ["project", "goal", "audience"] },
+  { title: "What you’re building", fields: ["pages", "features", "payments", "integrations", "design", "exclusions"] },
+  { title: "Who does what", fields: ["content", "hosting", "decider", "done"] },
+];
+/** WhatsApp marks bold text with single stars. */
+const chatText = (markdown: string) => markdown.replace(/^## (.*)$/gm, "*$1*").replace(/\*\*(.+?)\*\*/g, "*$1*");
 const STAGES = ["Reading the message", "Looking for a date", "Looking for a budget", "Writing your questions"];
 const CLIENT_TIMEOUT = 12_000;
 
@@ -140,7 +149,7 @@ export function Workspace() {
         {phase === "done" && doc && <Results key={doc.key} doc={doc} setDoc={(patch) => setDoc((d) => d && { ...d, ...patch })} onBack={back} />}
       </main>
 
-      <Steps current={phase === "done" ? 2 : phase === "working" ? 1 : 0} />
+      {phase !== "done" && <Steps current={phase === "working" ? 1 : 0} />}
       <footer className="px-5 pb-6 text-center text-sm text-soft">
         <p className="mx-auto w-fit rounded-xl bg-paper px-3 py-1">
           {doc?.engine === "rules+ai" ? "Checked by rules and AI. " : "Checked by rules, not AI. "}Nothing you paste is saved.{" "}
@@ -193,7 +202,9 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
   const reply = () => replyText(questions, doc.intro);
   const changeTab = (next: Tab) => {
     setTab(next);
-    react({ reply: { face: "happy", ms: 1400 }, review: { face: "doubt", ms: 1800, say: "Hmm…", sound: "hmm" }, brief: { face: "cool", ms: 1800, say: "Nice.", sound: "happy" } }[next] as Parameters<typeof react>[0]);
+    // Each step starts at its top, not wherever the last one was scrolled to.
+    window.scrollTo({ top: 0, behavior: "instant" });
+    react({ reply: { face: "happy", ms: 1400 }, review: { face: "listen", ms: 1800, say: "Tell me!", sound: "happy" }, brief: { face: "cool", ms: 1800, say: "Nice.", sound: "happy" } }[next] as Parameters<typeof react>[0]);
   };
 
   function showPoint(id: string) {
@@ -202,7 +213,7 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
     afterPaint(() => {
       const row = document.getElementById(id);
       row?.scrollIntoView({ block: "center" });
-      (document.getElementById(`toggle-${id}`) ?? row?.querySelector<HTMLElement>("a"))?.focus({ preventScroll: true });
+      (document.getElementById(`quick-${id}`) ?? document.getElementById(`toggle-${id}`) ?? row?.querySelector<HTMLElement>("a"))?.focus({ preventScroll: true });
     });
   }
   function showMark(id: string) {
@@ -226,24 +237,49 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
     speechSynthesis.speak(u);
   }
 
+  const goTo = (next: Tab) => {
+    changeTab(next);
+    afterPaint(() => document.getElementById("result-title")?.focus({ preventScroll: true }));
+  };
+  const waiting = rows.filter((r) => r.value.trim() === TBC && r.field !== "deadline" && r.field !== "budget");
+  const heads: Record<Tab, { title: string; text: ReactNode }> = {
+    reply: {
+      title: left ? "Your reply is ready" : "Nothing is missing",
+      text: left ? <>{doc.example && "This is an example. "}This client left out <b className="rounded-md bg-mark px-1.5 py-0.5 font-medium whitespace-nowrap">{left} of {details.length}</b> things you need to know. Send them this.</> : "Every key detail is settled. You can give a price.",
+    },
+    review: { title: "What did they say?", text: "When your client replies, type their answers here." },
+    brief: { title: "Your project brief", text: left ? "What you’ve both agreed so far. It fills in as you add answers." : "Everything is agreed. Share it, then start work." },
+  };
+  const openField = (field: FieldId) => {
+    const p = doc.points.find((x) => x.field === field && x.status !== "confirmed");
+    if (p) showPoint(p.id);
+    else changeTab("review");
+  };
+  function answer(id: string, patch: Partial<Point>) {
+    const points = doc.points.map((p) => (p.id === id ? { ...p, ...patch } : p));
+    setDoc({ points });
+    if (patch.status !== "confirmed") return;
+    const box = document.getElementById(`quick-${id}`)?.getBoundingClientRect();
+    if (box) burst({ x: box.right - 20, y: box.top + box.height / 2, count: 16, force: 3.4 });
+    react(fieldStatuses(points).every((d) => d.status === "confirmed") ? { face: "done", ms: 2600, say: "All set!", sound: "tada" } : { face: "happy", ms: 1400, say: "Got it!", sound: "happy" });
+  }
+
   const sheet = "rounded-[1.25rem] border border-[#d6d6d6] bg-paper p-5 shadow-[0_14px_36px_-24px_rgb(0_0_0/0.3)] sm:p-7";
+  const dock = "sticky bottom-3 z-10 mx-auto mt-5 flex w-full gap-2 rounded-full border border-[#d6d6d6] bg-paper p-1.5 shadow-[0_10px_28px_-14px_rgb(0_0_0/0.4)] sm:w-fit [&>*]:flex-1 sm:[&>*]:flex-none";
   return (
-    <div className={`mx-auto w-full pt-3 pb-14 ${tab === "reply" ? "max-w-[40rem]" : "max-w-5xl"}`}>
+    <div className={`mx-auto w-full pt-3 pb-14 ${tab === "review" ? "max-w-[70rem]" : tab === "brief" ? "max-w-[46rem]" : "max-w-[40rem]"}`}>
       <div className="text-center">
-        <h2 id="result-title" tabIndex={-1} className="text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] outline-none sm:text-[2.625rem]">
-          {left ? "Your reply is ready" : "Nothing is missing"}
-        </h2>
-        <p className="mx-auto mt-2 max-w-[50ch] text-base sm:text-[1.0625rem]">
-          {doc.example && "This is an example. "}
-          {left ? <>This client left out <b className="whitespace-nowrap rounded-md bg-mark px-1.5 py-0.5 font-medium">{left} of {details.length}</b> things you need to know.</> : "Every key detail is settled. You can give a price."}
-        </p>
+        <h2 id="result-title" tabIndex={-1} className="text-[2rem] leading-[1.08] font-normal tracking-[-0.035em] outline-none sm:text-[2.625rem]">{heads[tab].title}</h2>
+        <p className="mx-auto mt-2 max-w-[52ch] text-base sm:text-[1.0625rem]">{heads[tab].text}</p>
       </div>
 
-      <div role="tablist" aria-label="Results" onKeyDown={onTabKey} className="sticky top-3 z-20 mx-auto mt-6 grid max-w-md grid-cols-3 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_8px_20px_-14px_rgb(0_0_0/0.3)]">
+      <div role="tablist" aria-label="Steps" onKeyDown={onTabKey} className="sticky top-3 z-20 mx-auto mt-6 grid max-w-md grid-cols-3 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_8px_20px_-14px_rgb(0_0_0/0.3)]">
         <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/3)] rounded-full bg-ink transition-transform duration-300 ease-settle" style={{ transform: `translateX(${TABS.findIndex((t) => t.id === tab) * 100}%)` }} />
-        {TABS.map((t) => (
+        {TABS.map((t, i) => (
           <button key={t.id} id={`tab-${t.id}`} role="tab" type="button" aria-selected={tab === t.id} aria-controls={`panel-${t.id}`} tabIndex={tab === t.id ? 0 : -1} onClick={() => changeTab(t.id)}
-            className={`relative min-h-11 rounded-full text-sm font-medium whitespace-nowrap sm:text-[0.9375rem] transition-colors duration-200 ${tab === t.id ? "text-paper" : "text-ink"}`}>{t.label}</button>
+            className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full text-base font-medium transition-colors duration-200 ${tab === t.id ? "text-paper" : "text-ink"}`}>
+            <span className={`inline-flex size-5.5 items-center justify-center rounded-full text-sm tabular-nums ${tab === t.id ? "bg-mark text-ink" : "bg-mist"}`}>{i + 1}</span>{t.label}
+          </button>
         ))}
       </div>
 
@@ -265,107 +301,143 @@ function Results({ doc, setDoc, onBack }: { doc: Doc; setDoc: (patch: Partial<Do
             onUndo={doc.questions && (() => setDoc({ questions: undefined }))} />
         </div>
         {/* The two things people need next stay on screen. */}
-        <div className="sticky bottom-3 z-10 mx-auto mt-5 flex w-full gap-2 rounded-full border border-[#d6d6d6] bg-paper p-1.5 shadow-[0_10px_28px_-14px_rgb(0_0_0/0.4)] sm:w-fit [&>*]:flex-1 sm:[&>*]:flex-none">
+        <div className={dock}>
           <CopyButton tone="mark" label="Copy this reply" text={reply} />
           <a href={`https://wa.me/?text=${encodeURIComponent(reply())}`} target="_blank" rel="noopener noreferrer" className={`${button.soft} whitespace-nowrap max-sm:px-3.5`} aria-label="Send on WhatsApp"><Icon name="send" /> <span className="max-sm:hidden">Send on</span> WhatsApp</a>
         </div>
-        <div className="mt-4 flex flex-wrap justify-center gap-2">
+        <p className="mt-5 text-center"><button type="button" className={button.text} onClick={() => goTo("review")}>They replied? Add their answers <Icon name="arrow" /></button></p>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
           <CopyButton tone="soft" label="Copy questions" text={() => questionsToMarkdown(questions)} />
           <button type="button" className={button.soft} onClick={listen}><Icon name="listen" /> Listen</button>
           <button type="button" className={button.soft} onClick={() => onBack("")}><Icon name="reset" /> New message</button>
         </div>
       </div>
 
-      <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden={tab !== "review"} className={`mt-6 ${sheet}`}>
-        <ul className="flex flex-wrap gap-2" aria-label="Key details">
-          {details.map((d, i) => {
-            const target = doc.points.find((p) => p.field === d.field && p.status === d.status) ?? doc.points.find((p) => p.field === d.field && p.status !== "confirmed") ?? doc.points.find((p) => p.field === d.field);
-            const tone = { confirmed: "bg-ink text-paper", unclear: "bg-mark", missing: "border border-dashed border-edge hover:border-ink" }[d.status];
-            return (
-              <li key={d.field} className="arrive" style={{ "--i": i } as CSSProperties}>
-                <button type="button" disabled={!target} onClick={() => target && showPoint(target.id)} className={`press inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-base font-medium ${tone}`}>
-                  {d.status !== "missing" && <Icon name={d.status === "confirmed" ? "check" : "question"} className="-ml-1 size-4" />}
-                  {d.label}<span className="sr-only">: {STATUS_LABEL[d.status]}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-[1fr_1.45fr]">
-          <section aria-labelledby="original-title" className="rounded-2xl bg-mist p-5 sm:p-6 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+      <div id="panel-review" role="tabpanel" aria-labelledby="tab-review" hidden={tab !== "review"} className="mt-6">
+        <div className="grid items-start gap-5 lg:grid-cols-[21rem_1fr]">
+          <section aria-labelledby="original-title" className={`${sheet} !rounded-tl-md lg:sticky lg:top-22 lg:max-h-[calc(100dvh-6.5rem)] lg:overflow-y-auto`}>
             <div className="flex items-center justify-between gap-3">
-              <h2 id="original-title" className="text-lg font-medium tracking-[-0.02em]">Their message</h2>
+              <h3 id="original-title" className="text-xl font-medium tracking-[-0.02em]">Their message</h3>
               <button type="button" className={button.text} onClick={() => onBack(doc.request)}>Edit</button>
             </div>
-            <div className="mt-3"><RequestText text={doc.request} points={doc.points} vague={doc.vague} active={active} onSelect={showPoint} /></div>
-            <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 border-t border-hair pt-4 text-base" aria-label="Key to highlights">
+            <div className="mt-2"><RequestText text={doc.request} points={doc.points} vague={doc.vague} active={active} onSelect={showPoint} /></div>
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[0.9375rem]" aria-label="Key to highlights">
               <li><span className="hl hl-confirmed">Confirmed</span></li>
               <li><span className="hl hl-unclear px-1">Unclear</span></li>
-              <li><span className="hl hl-vague px-1">Vague word</span></li>
+              <li><span className="hl hl-vague px-1">Vague</span></li>
             </ul>
+            <VagueWords vague={doc.vague} onHover={setActive} onQuote={showMark} onVague={(vague) => setDoc({ vague })} />
           </section>
-          <Findings points={doc.points} vague={doc.vague} whys={doc.whys} open={open} onOpen={setOpen} onHover={setActive} onQuote={showMark}
-            onVague={(vague) => setDoc({ vague })}
-            onRemove={(id) => { setDoc({ points: doc.points.filter((p) => p.id !== id) }); setOpen(null); }}
-            onAdd={() => { const id = `p-${crypto.randomUUID()}`; setDoc({ points: [...doc.points, { id, field: "features", label: "New feature", status: "unclear", detail: "", note: "Added by you.", source: "user" }] }); setOpen(id); afterPaint(() => document.getElementById(id)?.scrollIntoView({ block: "center" })); }}
-            onSave={(id, patch, why) => {
-              const field = doc.points.find((p) => p.id === id)!.field;
-              setDoc({ points: doc.points.map((p) => (p.id === id ? { ...p, ...patch } : p)), ...(why === undefined ? {} : { whys: { ...doc.whys, [field]: why } }) });
-              setOpen(null);
-              afterPaint(() => document.getElementById(`toggle-${id}`)?.focus({ preventScroll: true }));
-            }} />
+          <div className={sheet}>
+            <div className="mb-7">
+              <p className="font-medium">{details.length - left} of {details.length} details confirmed</p>
+              <div aria-hidden="true" className="mt-2 flex gap-1">
+                {[...details].sort((a, b) => RANK[a.status] - RANK[b.status]).map((d) => (
+                  <span key={d.field} title={`${d.label}: ${STATUS_LABEL[d.status]}`} className={`h-2 flex-1 rounded-full transition-colors duration-300 ${{ confirmed: "bg-ink", unclear: "bg-mark", missing: "bg-hair" }[d.status]}`} />
+                ))}
+              </div>
+            </div>
+            <Findings points={doc.points} whys={doc.whys} open={open} onOpen={setOpen} onHover={setActive} onQuote={showMark} onAnswer={answer}
+              onRemove={(id) => { setDoc({ points: doc.points.filter((p) => p.id !== id) }); setOpen(null); }}
+              onAdd={() => { const id = `p-${crypto.randomUUID()}`; setDoc({ points: [...doc.points, { id, field: "features", label: "New feature", status: "unclear", detail: "", note: "Added by you.", source: "user" }] }); setOpen(id); afterPaint(() => document.getElementById(id)?.scrollIntoView({ block: "center" })); }}
+              onSave={(id, patch, why) => {
+                const field = doc.points.find((p) => p.id === id)!.field;
+                setDoc({ points: doc.points.map((p) => (p.id === id ? { ...p, ...patch } : p)), ...(why === undefined ? {} : { whys: { ...doc.whys, [field]: why } }) });
+                setOpen(null);
+                afterPaint(() => document.getElementById(`toggle-${id}`)?.focus({ preventScroll: true }));
+              }} />
+          </div>
         </div>
+        <p className="mt-6 text-center"><button type="button" className={button.solid} onClick={() => goTo("brief")}>See the brief <Icon name="arrow" /></button></p>
       </div>
 
-      <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden={tab !== "brief"} className={`mx-auto mt-6 max-w-3xl ${sheet}`}>
-        <PanelHead title="Draft brief" intro="Only confirmed details are filled in. Select any line to edit it.">
-          <CopyButton label="Copy brief" text={() => briefToMarkdown(rows, deliverables)} />
-          <CopyButton tone="soft" label="Copy all as Markdown" text={() => allToMarkdown(doc, { decisions, questions, rows, deliverables })} />
-        </PanelHead>
-        <dl className="mt-5 border-t border-hair">
-          {rows.map((r) => (
-            <div key={r.field} className="grid gap-x-4 border-b border-hair py-3 sm:grid-cols-[11rem_1fr]">
-              <dt className="pt-1.5 text-soft">{r.label}</dt>
-              <dd className="-ml-3 flex items-start sm:ml-0">
-                <GrowField className={`flex-1 ${r.value.trim() === TBC ? "text-soft" : "font-medium"}`} label={`Brief: ${r.label}`} value={r.value} placeholder={TBC}
-                  onChange={(value) => setDoc({ brief: { ...doc.brief, [r.field]: value } })} />
-                {r.edited && (
-                  <button type="button" className={button.icon} aria-label={`Undo edits to ${r.label}`} title="Undo edits"
-                    onClick={() => { const brief = { ...doc.brief }; delete brief[r.field]; setDoc({ brief }); }}><Icon name="reset" /></button>
-                )}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <h2 className="mt-14 text-xl font-medium tracking-[-0.02em]">Deliverables</h2>
-        <p className="mt-1 text-soft">What you’ll hand over. Tick items off as you finish them.</p>
-        <ul className="mt-4 border-t border-hair">
-          {deliverables.map((d, i) => {
-            const change = (patch: Partial<Item>) => setDoc({ deliverables: deliverables.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+      <div id="panel-brief" role="tabpanel" aria-labelledby="tab-brief" hidden={tab !== "brief"} className="mt-6">
+        <article className={`${sheet} sm:!p-10`}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["deadline", "budget"] as const).map((f) => {
+              const r = rows.find((x) => x.field === f)!, empty = r.value.trim() === TBC;
+              return (
+                <div key={f} className={`rounded-2xl p-4 ${empty ? "border border-dashed border-edge" : "bg-mark"}`}>
+                  <p className="text-[0.9375rem]">{r.label}</p>
+                  {empty ? (
+                    <div className="mt-1 flex items-center justify-between gap-2"><span className="text-lg text-soft">{TBC}</span><button type="button" className={`${button.soft} !min-h-9 !px-4`} onClick={() => openField(f)} aria-label={`Add ${r.label.toLowerCase()}`}>Add</button></div>
+                  ) : <BriefValue row={r} className="-ml-3 text-xl font-medium tracking-[-0.02em]" doc={doc} setDoc={setDoc} />}
+                </div>
+              );
+            })}
+          </div>
+
+          {BRIEF_PARTS.map((part) => {
+            const mine = rows.filter((r) => part.fields.includes(r.field) && r.value.trim() !== TBC);
+            if (!mine.length) return null;
             return (
-              <li key={d.id} className="flex items-start gap-1 border-b border-hair py-2">
-                <label className="-ml-2.5 flex size-11 shrink-0 items-center justify-center"><input type="checkbox" className="size-5 accent-ink" checked={!!d.done} onChange={(e) => change({ done: e.target.checked })} aria-label={`Done: ${d.text || "new item"}`} /></label>
-                <GrowField className={`flex-1 ${d.text.includes(TBC) ? "text-soft" : ""}`} label={`Deliverable ${i + 1}`} value={d.text} placeholder="Describe the deliverable" onChange={(t) => change({ text: t })} />
-                <RemoveButton label={`Remove deliverable ${d.text || i + 1}`} onClick={() => setDoc({ deliverables: deliverables.filter((_, j) => j !== i) })} />
-              </li>
+              <section key={part.title} className="mt-9">
+                <h3 className="text-xl font-medium tracking-[-0.02em]">{part.title}</h3>
+                <dl className="mt-3 border-t border-hair">
+                  {mine.map((r) => (
+                    <div key={r.field} className="grid gap-x-4 border-b border-hair py-2 sm:grid-cols-[10rem_1fr]">
+                      <dt className="pt-1.5 text-soft">{r.label}</dt>
+                      <dd><BriefValue row={r} className="font-medium max-sm:-ml-3" doc={doc} setDoc={setDoc} /></dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
             );
           })}
-        </ul>
-        <ListActions add="Add a deliverable" onAdd={() => setDoc({ deliverables: [...deliverables, { id: crypto.randomUUID(), text: "", resolved: true }] })}
-          onUndo={doc.deliverables && (() => setDoc({ deliverables: undefined }))} />
+
+          <section className="mt-9">
+            <h3 className="text-xl font-medium tracking-[-0.02em]">What you’ll deliver</h3>
+            <p className="mt-1 text-soft">Tick things off as you finish them.</p>
+            <ul className="mt-3 border-t border-hair">
+              {deliverables.map((d, i) => {
+                const change = (patch: Partial<Item>) => setDoc({ deliverables: deliverables.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
+                return (
+                  <li key={d.id} className="flex items-start gap-1 border-b border-hair py-1.5">
+                    <label className="-ml-2.5 flex size-11 shrink-0 items-center justify-center"><input type="checkbox" className="size-5 accent-ink" checked={!!d.done} onChange={(e) => change({ done: e.target.checked })} aria-label={`Done: ${d.text || "new item"}`} /></label>
+                    <GrowField className={`flex-1 pt-0.5 ${d.done ? "line-through" : ""} ${d.done || d.text.includes(TBC) ? "text-soft" : ""}`} label={`Deliverable ${i + 1}`} value={d.text} placeholder="Describe the deliverable" onChange={(t) => change({ text: t })} />
+                    <RemoveButton label={`Remove deliverable ${d.text || i + 1}`} onClick={() => setDoc({ deliverables: deliverables.filter((_, j) => j !== i) })} />
+                  </li>
+                );
+              })}
+            </ul>
+            <ListActions add="Add a deliverable" onAdd={() => setDoc({ deliverables: [...deliverables, { id: crypto.randomUUID(), text: "", resolved: true }] })}
+              onUndo={doc.deliverables && (() => setDoc({ deliverables: undefined }))} />
+          </section>
+
+          {waiting.length > 0 && (
+            <section className="mt-9 rounded-2xl bg-mist p-5">
+              <h3 className="text-xl font-medium tracking-[-0.02em]">To be confirmed</h3>
+              <p className="mt-1 text-soft">Select one to add the answer.</p>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {waiting.map((r) => (
+                  <li key={r.field}><button type="button" onClick={() => openField(r.field)} className="press inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-edge bg-paper px-4 font-medium hover:border-ink"><Icon name="plus" className="-ml-1 size-4" />{r.label}</button></li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </article>
+        <div className={dock}>
+          <CopyButton tone="mark" label="Copy brief" text={() => briefToMarkdown(rows, deliverables)} />
+          <a href={`https://wa.me/?text=${encodeURIComponent(chatText(briefToMarkdown(rows, deliverables)))}`} target="_blank" rel="noopener noreferrer" className={`${button.soft} whitespace-nowrap max-sm:px-3.5`} aria-label="Send the brief on WhatsApp"><Icon name="send" /> <span className="max-sm:hidden">Send on</span> WhatsApp</a>
+        </div>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <CopyButton tone="soft" label="Copy all as Markdown" text={() => allToMarkdown(doc, { decisions, questions, rows, deliverables })} />
+          <button type="button" className={button.soft} onClick={() => onBack("")}><Icon name="reset" /> New message</button>
+        </div>
       </div>
     </div>
   );
 }
 
-function PanelHead({ title, intro, children }: { title: string; intro: string; children: ReactNode }) {
+/** One editable answer in the brief, with a way back to the original. */
+function BriefValue({ row: r, className, doc, setDoc }: { row: BriefRow & { edited: boolean }; className: string; doc: Doc; setDoc: (patch: Partial<Doc>) => void }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0 flex-1 basis-64">
-        <h2 className="text-xl font-medium tracking-[-0.02em]">{title}</h2>
-        <p className="mt-1 text-soft">{intro}</p>
-      </div>
-      <div className="flex flex-wrap gap-2">{children}</div>
+    <div className="flex items-start">
+      <GrowField className={`flex-1 ${className}`} label={`Brief: ${r.label}`} value={r.value} placeholder={TBC} onChange={(value) => setDoc({ brief: { ...doc.brief, [r.field]: value } })} />
+      {r.edited && (
+        <button type="button" className={button.icon} aria-label={`Undo edits to ${r.label}`} title="Undo edits"
+          onClick={() => { const brief = { ...doc.brief }; delete brief[r.field]; setDoc({ brief }); }}><Icon name="reset" /></button>
+      )}
     </div>
   );
 }

@@ -26,9 +26,9 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
 2. Select **Try an example**, or paste a client's message and select **Get my questions**.
-3. **Your reply** is ready to send. Edit any line, then select **Copy this reply** or **Send on WhatsApp**.
-4. Open **What they said** to see the original message with highlights. Select **Answer** on a point when the client replies, and the questions and brief update.
-5. Open **Full brief** for the draft brief and deliverables checklist.
+3. **Ask:** your reply is ready to send. Edit any line, then select **Copy this reply** or **Send on WhatsApp**.
+4. **Answers:** see the original message with highlights beside everything still undecided. When the client replies, type each answer and press Enter. The questions and brief update.
+5. **Brief:** copy or send the draft brief and deliverables checklist.
 
 ## Features
 

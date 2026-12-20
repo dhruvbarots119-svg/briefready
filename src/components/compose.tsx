@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useRef, useState, type PointerEvent, type Ref } from "react";
 import { GHOSTS } from "@/lib/samples";
 import { MAX_REQUEST } from "@/lib/schema";
+import { calmMotion } from "./plane";
 import { button, Icon } from "./ui";
 
 interface Recognition { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null }
@@ -39,9 +40,21 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
     setListening(true);
   }
 
+  // The stack leans towards the mouse.
+  function lean(e: PointerEvent<HTMLFormElement>) {
+    if (e.pointerType !== "mouse" || calmMotion()) return;
+    const form = e.currentTarget, box = form.getBoundingClientRect();
+    form.style.setProperty("--lean-x", `${(0.5 - (e.clientY - box.top) / box.height) * 12}deg`);
+    form.style.setProperty("--lean-y", `${((e.clientX - box.left) / box.width - 0.5) * 12}deg`);
+  }
+  function settle(e: PointerEvent<HTMLFormElement>) {
+    e.currentTarget.style.removeProperty("--lean-x");
+    e.currentTarget.style.removeProperty("--lean-y");
+  }
+
   const left = MAX_REQUEST - value.length;
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!folding) submit(); }} className="mx-auto w-full max-w-[31rem]">
+    <form noValidate onSubmit={(e) => { e.preventDefault(); if (!folding) submit(); }} onPointerMove={lean} onPointerLeave={settle} className="stack mx-auto w-full max-w-[31rem]">
       <div className={`sheet ${folding ? "fold" : ""}`}>
         <div className="sheet-top p-5 text-left">
           <label htmlFor="request" className="sr-only">Your client’s message</label>
@@ -62,7 +75,7 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
           </div>
         </div>
       </div>
-      <p className="relative mt-5 min-h-11 text-base">
+      <p className="relative mt-8 min-h-11 text-base">
         {error ? <span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>
           : left < MAX_REQUEST * 0.2 ? <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>
           : !value && <button type="button" disabled={folding} onClick={example} className={button.text}>Try an example</button>}
