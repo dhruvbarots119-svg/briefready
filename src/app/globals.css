@@ -1,26 +1,148 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f1f4f7;
+  --color-sheet: #ffffff;
+  --color-ink: #17202b;
+  --color-soft: #4d5b6b;
+  --color-line: #d5dce4;
+  --color-edge: #7b8998;
+  --color-brand: #17315c;
+  --color-brand-deep: #0e2144;
+  --color-mark: #ffd257;
+  --color-ok: #0b5a37;
+  --color-ok-bg: #d8f1e2;
+  --color-warn: #734500;
+  --color-warn-bg: #ffebbd;
+  --color-gap: #93241a;
+  --color-gap-bg: #fce2de;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-padding-top: 5rem;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  caret-color: var(--color-brand);
+}
+
+::selection {
+  background: var(--color-mark);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+button,
+select,
+input[type="checkbox"] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+/* A textarea that grows with its text: a hidden copy sets the height. */
+.grow-field {
+  display: grid;
+  min-width: 0;
+}
+.grow-field::after {
+  content: attr(data-value) " ";
+  visibility: hidden;
+  white-space: pre-wrap;
+}
+.grow-field > textarea {
+  resize: none;
+  overflow: hidden;
+}
+.grow-field > textarea,
+.grow-field::after {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.grow-field > textarea {
+  background: transparent;
+  border-color: var(--color-line);
+  transition: border-color 150ms, background-color 150ms;
+}
+.grow-field > textarea:hover {
+  border-color: var(--color-edge);
+}
+.grow-field > textarea:focus {
+  background: var(--color-sheet);
+  border-color: var(--color-brand);
+  outline: 1px solid var(--color-brand);
+}
+.grow-field > textarea::placeholder {
+  color: var(--color-soft);
+  opacity: 1;
+}
+
+/* Each kind of highlight has its own underline, so colour is never the only cue. */
+.hl {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  border-radius: 2px;
+  padding-block: 2px;
+  transition: background-color 150ms;
+}
+.hl-confirmed {
+  background: var(--color-ok-bg);
+  text-decoration-color: var(--color-ok);
+}
+.hl-unclear {
+  background: var(--color-warn-bg);
+  text-decoration-color: var(--color-warn);
+  text-decoration-style: dashed;
+}
+.hl-vague {
+  text-decoration-color: var(--color-gap);
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+}
+.hl-active,
+.hl:hover,
+.hl:target {
+  background: var(--color-mark);
+}
+
+.row:target {
+  background: #fff6d8;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
 }
