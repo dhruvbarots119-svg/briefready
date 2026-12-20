@@ -11,11 +11,11 @@ import { RequestText } from "./request-text";
 import { burst, react } from "./signals";
 import { button, CopyButton, GrowField, Icon, RemoveButton } from "./ui";
 
-interface Props { doc: Project; patch: (p: Partial<Project>) => void; active: string | null; onActive: (id: string | null) => void; onPoint: (id: string) => void; onBrief: () => void }
+interface Props { doc: Project; patch: (p: Partial<Project>) => void; active: string | null; onPoint: (id: string) => void; onBrief: () => void }
 const list = (words: string[]) => (words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0] ?? "").toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 /** The chat with the client, in order: what they said, what you asked, what they answered. */
-export function Conversation({ doc, patch, active, onActive, onPoint, onBrief }: Props) {
+export function Conversation({ doc, patch, active, onPoint, onBrief }: Props) {
   const { questions, chatBrief, brief } = outputs(doc);
   const [undo, setUndo] = useState<Project | null>(null);
   const finished = doc.rounds.length > 0 && !questions.length;
@@ -48,28 +48,11 @@ export function Conversation({ doc, patch, active, onActive, onPoint, onBrief }:
 
   const lastWith = (quote: string) => doc.rounds.findLastIndex((r) => r.reply.includes(quote));
   return (
-    <section aria-label="Conversation" className="space-y-5 text-left">
-      <Message who="Client">
-        <RequestText text={doc.request} points={doc.points.filter((p) => p.source !== "reply")} vague={doc.vague} active={active} onSelect={onPoint} />
-        {doc.vague.length > 0 && (
-          <details className="group mt-3 border-t border-[#d9d9d9] pt-1" open>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
-              {doc.vague.length === 1 ? "1 vague word" : `${doc.vague.length} vague words`} <Icon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
-            </summary>
-            <ul className="pb-1">
-              {doc.vague.map((v) => (
-                <li key={v.id} id={v.id} className="flex items-start gap-1 py-1" onMouseEnter={() => onActive(v.id)} onMouseLeave={() => onActive(null)}>
-                  <div className="min-w-0 flex-1">
-                    <span className="hl hl-vague font-medium">{v.quote}</span>
-                    <GrowField className="-ml-3 text-[0.9375rem] leading-snug" label={`Why “${v.quote}” is vague`} value={v.why} onChange={(why) => patch({ vague: doc.vague.map((x) => (x.id === v.id ? { ...x, why } : x)) })} />
-                  </div>
-                  <RemoveButton label={`Remove vague word ${v.quote}`} onClick={() => patch({ vague: doc.vague.filter((x) => x.id !== v.id) })} />
-                </li>
-              ))}
-            </ul>
-          </details>
-        )}
-      </Message>
+    <section aria-label="Reply to your client" className="space-y-5 text-left">
+      <header>
+        <h2 className="text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">{finished ? "Send the brief" : doc.rounds.length ? "Your follow-up" : "Your reply"}</h2>
+        <p className="text-soft">{finished ? "Everything is agreed." : doc.waiting ? "Sent. Paste their answers below when they reply." : "Ready to send. Change any word, then copy it."}</p>
+      </header>
 
       {doc.rounds.map((r, i) => {
         const latest = i === doc.rounds.length - 1;
@@ -89,7 +72,7 @@ export function Conversation({ doc, patch, active, onActive, onPoint, onBrief }:
               {r.loose.length > 0 && <p className="mt-1 flex gap-2.5"><Icon name="find" className="mt-1 size-4" /><span><b className="font-medium">Couldn’t place:</b> {r.loose.map((l) => `“${l}”`).join(", ")}.</span></p>}
               {!r.settled.length && !r.unclear.length && !r.loose.length && <p>I couldn’t find any answers in that. You can select a line in the brief and type the answer yourself.</p>}
               <p className="mt-1 flex flex-wrap gap-x-5">
-                <button type="button" className={`${button.text} lg:hidden`} onClick={onBrief}>See the brief</button>
+                <button type="button" className={button.text} onClick={onBrief}>See the brief</button>
                 {latest && undo && <button type="button" className={button.text} onClick={() => { saveProject(undo); setUndo(null); }}><Icon name="reset" /> Undo</button>}
               </p>
             </div>

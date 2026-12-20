@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { analyzeRequest } from "@/lib/engine/analyze";
 import { fieldStatuses, REPLY_INTRO } from "@/lib/engine/outputs";
-import type { Analysis } from "@/lib/engine/types";
+import type { Analysis, FieldId } from "@/lib/engine/types";
 import { findVagueTerms } from "@/lib/engine/vague";
 import { allProjects, nameFor, noProjects, patchProject, removeProject, saveProject, watchProjects } from "@/lib/projects";
 import { analysisSchema, requestSchema, type Project } from "@/lib/schema";
 import { Bot } from "./bot";
 import { Brief, outputs } from "./brief";
+import { Checklist, Said } from "./checklist";
 import { Compose } from "./compose";
 import { Conversation } from "./conversation";
 import { calmMotion } from "./plane";
@@ -150,10 +151,11 @@ function Guide({ doc }: { doc: Project }) {
   const details = fieldStatuses(doc.points), left = details.filter((d) => d.status !== "confirmed").length;
   const things = (n: number) => `${n} ${n === 1 ? "thing" : "things"}`;
   const [title, text] =
-    doc.rounds.length && !questions.length ? ["Your brief is ready", "Send it to your client to confirm, then start work."]
+    !doc.rounds.length && !doc.points.some((p) => p.status !== "missing") ? ["I couldn’t find any details", "Ask them what they need, by when and for how much. Your reply below does exactly that."]
+    : doc.rounds.length && !questions.length ? ["Your brief is ready", "Send it to your client to confirm, then start work."]
     : doc.waiting ? ["Now wait for their reply", "You can close this page. When they answer, come back and paste the reply below."]
     : doc.rounds.length ? [left ? `${things(left)} left to settle` : "Nearly there", "I’ve written a follow-up that asks only what’s still open."]
-    : left ? [`Your client left out ${things(left)}`, questions.length < left ? `Send these ${questions.length} questions first. I’ll ask about the rest after they reply.` : "Send them these questions before you give a price."]
+    : left ? [`Your client left out ${things(left)}`, questions.length < left ? `Send these ${questions.length} questions first. I’ll ask about the rest after they reply.` : "Below: what they meant, what’s missing, and a reply that asks for it."]
     : ["Your client covered everything", "You have what you need to give a price. These extra questions are optional."];
   return (
     <div className="relative min-w-0 rounded-2xl rounded-bl-md bg-paper/85 py-1">
@@ -163,35 +165,37 @@ function Guide({ doc }: { doc: Project }) {
   );
 }
 
-/** One project: the chat with the client on the left, the brief it fills in on the right. */
+/** One project: what the client said, what's still open, the brief, and your reply beside them. */
 function Desk({ doc, onReuse }: { doc: Project; onReuse: () => void }) {
-  const [view, setView] = useState<"chat" | "brief">("chat");
   const [open, setOpen] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
-  const details = fieldStatuses(doc.points), settled = details.filter((d) => d.status === "confirmed").length;
   const patch = (p: Partial<Project>) => patchProject(doc.id, p);
 
-  function showPoint(id: string) {
+  /** Bring a detail into view and open it for editing. */
+  function edit(id: string) {
     setActive(id);
-    // Vague words are explained beside the message. Everything else opens in the brief.
-    if (!doc.points.some((p) => p.id === id)) { document.getElementById(id)?.scrollIntoView({ block: "center" }); return; }
-    setView("brief");
+    // Vague words are explained under the message. Everything else is a line in a card.
+    if (!doc.points.some((p) => p.id === id)) {
+      const term = document.getElementById(id);
+      term?.closest("details")?.setAttribute("open", "");
+      afterPaint(() => term?.scrollIntoView({ block: "center" }));
+      return;
+    }
     setOpen(id);
     afterPaint(() => document.getElementById(id)?.scrollIntoView({ block: "center" }));
   }
   function showMark(id: string) {
-    setView("chat");
     setActive(id);
     afterPaint(() => document.getElementById(`mark-${id}`)?.scrollIntoView({ block: "center" }));
   }
-  function show(next: "chat" | "brief") {
-    setView(next);
-    document.getElementById("desk")?.scrollIntoView({ block: "start", behavior: "instant" });
-  }
+  const editField = (field: FieldId) => {
+    const point = doc.points.find((p) => p.field === field && p.status !== "confirmed") ?? doc.points.find((p) => p.field === field);
+    if (point) edit(point.id);
+  };
 
   return (
-    <div id="desk" className="mx-auto mt-5 w-full max-w-[74rem] scroll-mt-3 pb-8">
-      <div className="flex items-center gap-1 rounded-full border border-[#d6d6d6] bg-paper p-1 shadow-[0_8px_20px_-16px_rgb(0_0_0/0.4)]">
+    <div id="desk" className="mx-auto mt-5 w-full max-w-[76rem] scroll-mt-3 pb-8">
+      <div className="no-print flex items-center gap-1 rounded-full border border-[#d6d6d6] bg-paper p-1 shadow-[0_8px_20px_-16px_rgb(0_0_0/0.4)]">
         <button type="button" onClick={leaveProject} className={`${button.soft} !min-h-10 !px-4`}><Icon name="back" /> Projects</button>
         <input aria-label="Project name" value={doc.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} onBlur={() => { if (!doc.title.trim()) patch({ title: nameFor(doc.request) }); }}
           className="min-h-10 min-w-0 flex-1 truncate rounded-full bg-transparent px-3 font-medium hover:bg-mist" />
@@ -200,18 +204,14 @@ function Desk({ doc, onReuse }: { doc: Project; onReuse: () => void }) {
         <button type="button" onClick={onReuse} className={`${button.text} !min-h-10 shrink-0 px-3 max-sm:hidden`}>Edit message</button>
       </div>
 
-      <div role="group" aria-label="View" className="sticky top-3 z-20 mt-4 grid grid-cols-2 rounded-full border border-[#c9c9c9] bg-paper p-1 shadow-[0_8px_20px_-12px_rgb(0_0_0/0.35)] lg:hidden">
-        <span aria-hidden="true" className="absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/2)] rounded-full bg-ink transition-transform duration-300 ease-settle" style={{ transform: `translateX(${view === "brief" ? 100 : 0}%)` }} />
-        {(["chat", "brief"] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={view === v} onClick={() => show(v)} className={`relative inline-flex min-h-11 items-center justify-center gap-2 rounded-full font-medium transition-colors duration-200 ${view === v ? "text-paper" : ""}`}>
-            {v === "chat" ? "Chat" : <>Brief <span className={`rounded-full px-2 text-sm tabular-nums ${view === v ? "bg-mark text-ink" : "bg-mist"}`}>{settled}/{details.length}</span></>}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-6 grid items-start gap-x-10 gap-y-6 lg:grid-cols-2">
-        <div className={`min-w-0 ${view === "chat" ? "" : "max-lg:hidden"}`}><Conversation doc={doc} patch={patch} active={active} onActive={setActive} onPoint={showPoint} onBrief={() => show("brief")} /></div>
-        <div className={`min-w-0 ${view === "brief" ? "" : "max-lg:hidden print:!block"}`}><Brief doc={doc} patch={patch} open={open} onOpen={setOpen} onHover={setActive} onQuote={showMark} /></div>
+      {/* Phones read top to bottom: the message, then the reply to send, then the detail. */}
+      <div className="mt-6 grid items-start gap-x-8 gap-y-8 lg:grid-cols-[minmax(0,1fr)_25rem] xl:grid-cols-[minmax(0,1fr)_28rem]">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-1"><Said doc={doc} patch={patch} active={active} onActive={setActive} onPoint={edit} /></div>
+        <aside className="no-print min-w-0 rounded-[1.25rem] lg:sticky lg:top-4 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:max-h-[calc(100svh-2rem)] lg:overflow-y-auto lg:overscroll-contain lg:p-1">
+          <Conversation doc={doc} patch={patch} active={active} onPoint={edit} onBrief={() => document.getElementById("brief")?.scrollIntoView({ block: "start", behavior: "smooth" })} />
+        </aside>
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2"><Checklist doc={doc} patch={patch} active={active} onActive={setActive} open={open} onOpen={setOpen} onQuote={showMark} /></div>
+        <div className="min-w-0 scroll-mt-4 lg:col-start-1 lg:row-start-3 print:!block"><Brief doc={doc} patch={patch} onEdit={editField} /></div>
       </div>
     </div>
   );

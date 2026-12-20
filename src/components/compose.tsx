@@ -20,11 +20,10 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
   useEffect(() => () => recognition.current?.stop(), []);
 
   const example = () => onSubmit(GHOSTS[turn.current++ % GHOSTS.length], true);
-  // An empty box is never a dead end: it runs an example.
+  // An empty box says so, next to the box, and offers the example instead of guessing.
   const submit = () => {
     recognition.current?.stop();
-    if (value.trim()) onSubmit(value, false);
-    else example();
+    onSubmit(value, false);
   };
   function speak() {
     if (recognition.current) { recognition.current.stop(); return; }
@@ -65,7 +64,7 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
             aria-invalid={!!error} aria-describedby={error ? "request-error request-help" : "request-help"}
             className="block w-full resize-none bg-transparent text-[1.0625rem] leading-7 outline-none placeholder:text-soft"
           />
-          <p id="request-help" className="sr-only">Paste what your client sent you. Leave it empty to try an example.</p>
+          <p id="request-help" className="sr-only">Paste what your client sent you, then choose Get my questions.</p>
           <div className="mt-3 flex items-center justify-between gap-3">
             <button type="button" onClick={speak} aria-pressed={listening} aria-label={listening ? "Stop listening" : "Speak the message"}
               className={`press inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-base font-medium sm:px-4 ${listening ? "bg-mark" : "bg-mist hover:bg-hair"}`}>
@@ -76,9 +75,9 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
         </div>
       </div>
       <p className="relative mt-8 min-h-11 text-base">
-        {error ? <span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>
+        {error ? <span className="inline-flex flex-wrap items-center justify-center gap-x-3"><span id="request-error" role="alert" className="rounded bg-mark px-2 py-1 font-medium">{error}</span>{!value.trim() && <button type="button" disabled={folding} onClick={example} className={button.text}>Try an example</button>}</span>
           : left < MAX_REQUEST * 0.2 ? <span className="text-soft">{left.toLocaleString("en-IN")} characters left</span>
-          : !value && <button type="button" disabled={folding} onClick={example} className={button.text}>Try an example</button>}
+          : !value && <button type="button" disabled={folding} onClick={example} className={button.text}>No message yet? Try an example</button>}
       </p>
     </form>
   );

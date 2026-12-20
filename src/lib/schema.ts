@@ -2,11 +2,16 @@ import { z } from "zod";
 
 export const MAX_REQUEST = 5000;
 
+/** Words with at least one letter or digit in them. */
+export const wordCount = (s: string) => s.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+
 export const requestSchema = z.object({
   request: z
     .string()
     .max(MAX_REQUEST, `Keep the request under ${MAX_REQUEST.toLocaleString("en-IN")} characters.`)
-    .refine((s) => /[\p{L}\p{N}]/u.test(s), "Paste your client’s message first."),
+    .refine((s) => /[\p{L}\p{N}]/u.test(s), "Paste your client’s message first.")
+    // "hi" or a single word gives nothing to check, and a full review of it would be noise.
+    .refine((s) => !/[\p{L}\p{N}]/u.test(s) || wordCount(s) >= 3, "That’s too short to check. Paste the whole message your client sent you."),
 });
 
 const status = z.enum(["confirmed", "unclear", "missing"]);

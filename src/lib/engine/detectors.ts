@@ -197,7 +197,7 @@ const DATE = `(?:\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}|\\d{1,2}(
 const DATE_RE = new RegExp(`\\b(?:(?:by|before|on|until|no later than) (?:the )?)?(${DATE})`, "i");
 const SOFT_DATE = new RegExp(
   `\\b(?:(?:by|before|in|within|around|until|for|during|end of|start of) (?:the )?)+(?:(?:early|mid|late|end of|start of|middle of|next|this) ?-?)*(?:the )?(?:${MONTH}(?: \\d{4})?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|(?:week|month|year|quarter)\\b|diwali|holi|christmas|new year|navratri|eid|pongal|onam|summer|winter|festive season|(?:about |around )?(?:\\d+|a|one|two|three|four|five|six|eight|ten|a few|a couple of)(?:\\s*(?:-|to)\\s*\\d+)? (?:days?|weeks?|months?))\\b|\\bnext (?:week|month|year)\\b`, "i");
-const URGENT = /\b(?:asap|as soon as possible|urgent(?:ly)?|right away|immediately|quick(?:ly)?|soon|fast(?= (?:turnaround|delivery of the (?:site|project)))|tight deadline)\b/i;
+const URGENT = /\b(?:asap|as soon as possible|urgent(?:ly)?|right away|immediately|quick(?:ly)?|soon|fast(?= (?:turnaround|delivery of the (?:site|project)))|tight deadline|jaldi|jldi|jald se jald)\b/i;
 const DUE = /\b(?:by|before|until|no later than|deadline|due|launch\w*|live|ready|finish\w*|complete\w*|deliver\w*|target|done)\b/i;
 const PAST = /\b(?:since|opened|founded|started|established|last)\b/i;
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -261,7 +261,7 @@ const MONEY = new RegExp(
   `(?<![a-z\\d])${CUR}\\s*${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${CUR}?\\s*${FIG}${UNIT})?|\\b${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${FIG}${UNIT})?\\s*(?:rupees|rs|inr|dollars|usd|pounds|euros)\\b|\\b${FIG}\\s*(?:lakhs?|lacs?)\\b`, "i");
 const BUDGET_CUE = /\b(?:budget|spend|pay you|afford|for the (?:whole |entire )?(?:project|website|site|app|work|job)|set aside|invest|maximum|quote|project cost)\b/i;
 const PRICE_CUE = /\b(?:each|per|every|starting (?:at|from)|starts? (?:at|from)|priced?|prices|sells?|selling|sold|minimum order|orders? (?:above|over|below|under)|revenue|turnover)\b/i;
-const CHEAP = /\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?: price[ds]?| cost| rate)?|low budget|tight budget|small budget|limited budget|best price)\b/i;
+const CHEAP = /\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?: price[ds]?| cost| rate)?|low budget|tight budget|small budget|limited budget|best price|budget (?:is |'s )?(?:low|tight|small|limited|kam)|kam budget|sasta|saste|sasti)\b/i;
 
 export function detectBudget(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];

@@ -26,12 +26,14 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
 2. Select **Try an example**, or paste a client's message and select **Get my questions**.
-3. Your questions are ready to send. Edit any line, then select **Copy message** or **WhatsApp**.
+3. One page explains it all: **what your client is asking for** in plain words, a checklist of the seven things you need before giving a price, and a reply to send. Edit any line, then select **Copy message** or **WhatsApp**.
 4. When the client replies, paste their whole message. In an example, select **Use a sample reply**. The answers are sorted into the brief.
 5. Send the follow-up it writes for anything still open. When everything is confirmed, send the finished brief.
 
 ## Features
 
+- **Plain words first.** "They want a website. They hinted at the deadline (“asap”) and the budget (“budget is low”), but didn’t pin them down. They didn’t mention…" No jargon to learn.
+- **Ready-to-quote checklist.** Seven cards: when, how much, what, what goes in it, who provides what, who signs off, what it looks like. A ring shows how close you are to giving a price.
 - **A finished reply.** The questions come wrapped in a short message, ready to paste. It can be read aloud, and you can dictate the client's message in browsers that support it.
 - **Paste the reply, get the brief.** Answers can be numbered, one per line or ordinary sentences. An answer such as "not sure yet" or "around ₹50,000" stays Unclear, and anything that can't be placed is shown to you. One click undoes it.
 - **Follow-ups that shrink.** Each round asks only what is still open.
@@ -39,12 +41,13 @@ BriefReady lists them. It shows what the client settled, what they half said and
 - **Saved projects.** Clients can take days to reply, so each project is saved in the browser and survives a refresh. Deleting one can be undone.
 - **Original beside the review.** Cited phrases are highlighted in the request, and each links to its point and back.
 - **Confirmed, Unclear and Missing points.** Confirmed and Unclear points found by the rules cite the exact words from the request.
-- **Vague terms.** Words such as "modern", "clean", "ASAP" and "cheap" are flagged, each with the reason it is vague.
+- **Vague terms.** Words such as "modern", "clean", "ASAP", "cheap", slang such as "sexy" (even misspelt) and common Hinglish such as "jaldi" are flagged, each with the reason it is vague.
 - **Open decisions.** Pages, features, content owner, deadline, budget, design references, hosting and domain, payments, definition of done, decision-maker and third-party systems, plus project type, goal and audience.
 - **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed". Copy it, send it on WhatsApp or save it as a PDF.
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
 - **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit message** loads the request back into the box.
 - **A robot that reacts.** It watches you type, raises an eyebrow at vague words, shows that it is thinking while it works and celebrates when the questions are ready. Its voice can be turned off, and it stays still if the device asks for reduced motion.
+- **No empty or junk runs.** An empty box or a two-word message gets a clear note instead of a made-up review.
 - **Cautious by design.** "Maybe a blog" is Unclear. "We don't need login" goes to Out of scope. "03/04/2027" is Unclear because it reads two ways. "Around ₹50,000" is not treated as an agreed budget.
 
 ## How it works
@@ -134,7 +137,7 @@ The tests cover vague-term detection, word-for-word quotes, missing fields, date
 ```
 src/app/               page and /api/analyze route
 src/components/        interface
-src/lib/engine/        rules engine, reply sorting, brief, questions and Markdown
+src/lib/engine/        rules engine, plain summary, reply sorting, brief, questions and Markdown
 src/lib/projects.ts    projects saved in the browser
 src/lib/ai/            Gemini call and the quote check
 src/lib/review.ts      rules first, then AI, with fallback

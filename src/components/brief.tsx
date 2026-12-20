@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { FIELD, FIELDS, QUESTION_ORDER } from "@/lib/engine/fields";
+import { FIELD } from "@/lib/engine/fields";
 import { allToMarkdown, briefToMarkdown, buildBrief, buildDecisions, buildDeliverables, buildQuestions, fieldStatuses, TBC } from "@/lib/engine/outputs";
-import type { Point, Status } from "@/lib/engine/types";
+import type { FieldId, Point, Status } from "@/lib/engine/types";
 import type { Project } from "@/lib/schema";
 import { react } from "./signals";
 import { button, CopyButton, GrowField, Icon, RemoveButton, STATUS_LABEL, StatusDot } from "./ui";
@@ -27,72 +27,45 @@ export function openQuestions(doc: Project) {
   return doc.rounds.length ? all.filter((q) => q.field !== "extra") : all;
 }
 
-interface Props {
-  doc: Project;
-  patch: (p: Partial<Project>) => void;
-  open: string | null;
-  onOpen: (id: string | null) => void;
-  onHover: (id: string | null) => void;
-  onQuote: (id: string) => void;
+/** Save a change to one point, and let the bot cheer when it settles something. */
+export function savePoint(doc: Project, patch: (p: Partial<Project>) => void, id: string, change: Partial<Point>, why?: string) {
+  const old = doc.points.find((p) => p.id === id)!;
+  const points = doc.points.map((p) => (p.id === id ? { ...p, ...change } : p));
+  patch({ points, ...(why === undefined ? {} : { whys: { ...doc.whys, [old.field]: why } }) });
+  if (change.status === "confirmed" && old.status !== "confirmed") {
+    const finished = fieldStatuses(points).every((d) => d.status === "confirmed");
+    react(finished ? { face: "done", ms: 2600, say: "All done!", sound: "chime" } : { face: "happy", ms: 1400, say: "Got it!" });
+  }
 }
 
-/** The agreed document. It fills itself in, and every line can be changed by selecting it. */
-export function Brief({ doc, patch, open, onOpen, onHover, onQuote }: Props) {
-  const { deliverables, brief, chatBrief, all } = outputs(doc);
+/** The agreed document: only confirmed details, everything else "To be confirmed". */
+export function Brief({ doc, patch, onEdit }: { doc: Project; patch: (p: Partial<Project>) => void; onEdit: (field: FieldId) => void }) {
+  const { rows, deliverables, brief, chatBrief, all } = outputs(doc);
   const details = fieldStatuses(doc.points), settled = details.filter((d) => d.status === "confirmed").length;
-  const clear = (p: Point) => p.status === "confirmed";
-  const agreed = FIELDS.map((f) => ({ field: f, points: doc.points.filter((p) => p.field === f.id && clear(p)) })).filter((g) => g.points.length);
-  const rank = (p: Point) => QUESTION_ORDER.indexOf(p.field);
-  const undecided = doc.points.filter((p) => !clear(p)).sort((a, b) => rank(a) - rank(b));
-
-  function save(id: string, change: Partial<Point>, why?: string) {
-    const old = doc.points.find((p) => p.id === id)!;
-    const points = doc.points.map((p) => (p.id === id ? { ...p, ...change } : p));
-    patch({ points, ...(why === undefined ? {} : { whys: { ...doc.whys, [old.field]: why } }) });
-    onOpen(null);
-    if (change.status === "confirmed" && old.status !== "confirmed") {
-      const finished = fieldStatuses(points).every((d) => d.status === "confirmed");
-      react(finished ? { face: "done", ms: 2600, say: "All done!", sound: "chime" } : { face: "happy", ms: 1400, say: "Got it!" });
-    }
-    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(`line-${id}`)?.focus({ preventScroll: true })));
-  }
-  const line = (p: Point) => (
-    <Line key={p.id} point={p} why={doc.whys[p.field] ?? FIELD[p.field].why} expanded={open === p.id} onOpen={onOpen} onHover={onHover} onQuote={onQuote}
-      onSave={(change, why) => save(p.id, change, why)} onRemove={() => { patch({ points: doc.points.filter((x) => x.id !== p.id) }); onOpen(null); }} />
-  );
-  function add() {
-    const id = `p-${crypto.randomUUID()}`;
-    patch({ points: [...doc.points, { id, field: "features", label: "New feature", status: "unclear", detail: "", note: "Added by you.", source: "user" }] });
-    onOpen(id);
-  }
 
   return (
     <>
     <article id="brief" aria-labelledby="brief-title" className="sheet-top paper text-left">
       <header className="px-5 pt-5 sm:px-8 sm:pt-7">
+        <p className="text-[0.9375rem] text-soft">Step 3, when they’ve answered</p>
         <div className="flex items-baseline justify-between gap-4">
-          <h2 id="brief-title" className="text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">Brief</h2>
+          <h2 id="brief-title" className="text-[1.75rem] leading-tight font-medium tracking-[-0.03em]">Your brief</h2>
           <p className="text-soft tabular-nums"><b className="font-medium text-ink">{settled}</b> of {details.length} confirmed</p>
         </div>
-        <div aria-hidden="true" className="no-print mt-3 h-2 overflow-hidden rounded-full bg-hair">
-          <div className="h-full rounded-full bg-mark transition-[width] duration-700 ease-settle" style={{ width: `${(settled / details.length) * 100}%` }} />
-        </div>
+        <p className="no-print mt-1 text-[0.9375rem] text-soft">Built only from what your client confirmed. Send it to them before you start, so you both agree on the job.</p>
       </header>
 
-      <section aria-labelledby="agreed-title" className="mt-7 px-5 sm:px-8">
-        <h3 id="agreed-title" className="font-medium">Confirmed</h3>
-        {agreed.length ? <ul className="mt-2 border-t border-hair">{agreed.flatMap((g) => g.points.map(line))}</ul>
-          : <p className="mt-2 text-soft">Nothing yet. Details appear here as your client confirms them.</p>}
-        <button type="button" className={`${button.text} no-print mt-1`} onClick={add}><Icon name="plus" /> Add a feature</button>
-      </section>
-
-      {undecided.length > 0 && (
-        <section aria-labelledby="open-title" className="mt-7 px-5 sm:px-8">
-          <h3 id="open-title" className="font-medium">Still to decide <span className="ml-1 rounded-full bg-mark px-2 py-0.5 text-sm tabular-nums">{undecided.length}</span></h3>
-          <p className="no-print mt-1 text-[0.9375rem] text-soft">These fill in from your client’s reply. Know one already? Select it.</p>
-          <ul className="mt-2 border-t border-hair">{undecided.map(line)}</ul>
-        </section>
-      )}
+      <dl className="mt-5 border-t border-hair px-5 sm:px-8">
+        {rows.map((r) => (
+          <div key={r.field} className="border-b border-hair">
+            <button type="button" onClick={() => onEdit(r.field)} aria-label={`${r.label}: ${r.value}. Change`}
+              className="-mx-3 grid w-[calc(100%+1.5rem)] gap-x-4 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-mist sm:grid-cols-[10rem_1fr]">
+              <dt className="text-soft">{r.label}</dt>
+              <dd className={`whitespace-pre-line [overflow-wrap:anywhere] ${r.value === TBC ? "text-soft" : "font-medium"}`}>{r.value}</dd>
+            </button>
+          </div>
+        ))}
+      </dl>
 
       <section aria-labelledby="deliver-title" className="mt-7 px-5 pb-7 sm:px-8">
         <h3 id="deliver-title" className="font-medium">What you’ll deliver</h3>
@@ -113,28 +86,28 @@ export function Brief({ doc, patch, open, onOpen, onHover, onQuote }: Props) {
       </section>
 
       <footer className="no-print sticky bottom-0 z-10 rounded-b-[1.125rem] border-t border-hair bg-paper px-5 py-3 sm:px-8">
-        <div className="flex gap-2 max-sm:[&>*]:flex-1">
+        <div className="flex flex-wrap gap-2 max-sm:[&>*]:flex-1">
           <CopyButton tone="mark" label="Copy brief" text={brief} />
           <a href={whatsapp(chatBrief())} target="_blank" rel="noopener noreferrer" className={button.soft} aria-label="Send the brief on WhatsApp"><Icon name="send" /> WhatsApp</a>
+          <button type="button" className={button.soft} onClick={() => window.print()}><Icon name="print" /> PDF</button>
         </div>
       </footer>
     </article>
-    <div className="mt-4 flex flex-wrap justify-center gap-2">
-      <button type="button" className={button.soft} onClick={() => window.print()}><Icon name="print" /> Save as PDF</button>
+    <div className="no-print mt-4 flex justify-center">
       <CopyButton tone="soft" label="Copy all as Markdown" text={all} />
     </div>
     </>
   );
 }
 
-function StatusTag({ status }: { status: Status }) {
+export function StatusTag({ status }: { status: Status }) {
   if (status === "confirmed") return <><StatusDot status="confirmed" className="size-5.5" /><span className="sr-only">Confirmed</span></>;
   const tone = { unclear: "bg-mark", missing: "border border-dashed border-edge text-soft" }[status];
   return <span className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-sm font-medium ${tone}`}>{STATUS_LABEL[status]}</span>;
 }
 
-/** One line of the brief. Selecting it opens the answer for editing in place. */
-function Line({ point: p, why, expanded, onOpen, onHover, onQuote, onSave, onRemove }: {
+/** One detail. Selecting it opens the answer for editing in place. */
+export function Line({ point: p, why, expanded, onOpen, onHover, onQuote, onSave, onRemove }: {
   point: Point; why: string; expanded: boolean; onOpen: (id: string | null) => void; onHover: (id: string | null) => void; onQuote: (id: string) => void;
   onSave: (change: Partial<Point>, why?: string) => void; onRemove: () => void;
 }) {

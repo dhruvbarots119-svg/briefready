@@ -24,6 +24,8 @@
 16. Follow-up messages that ask only what is still open, until everything is confirmed.
 17. Projects saved in the browser, so work survives a refresh and a slow client.
 18. Save the finished brief as a PDF or send it on WhatsApp.
+19. A plain-words summary of what the client is asking for, and a ready-to-quote checklist of seven cards with a progress ring.
+20. Slang, misspellings and common Hinglish are understood, and empty or too-short messages are refused with a clear note.
 
 ## Technology and implementation
 
@@ -42,11 +44,11 @@
 - **Added a rules engine that always runs.** The app now works without an API key, and an AI outage can't break it.
 - **AI became an optional extra.** It adds to the rules and is checked by code before anything is shown.
 - **Linked highlights are finished now.** Linking each phrase to its point was planned for later and is in this version.
-- **Redesigned around one job.** The first version put every field on one long page. It now shows the conversation with the client on one side and the brief it fills in on the other.
+- **Redesigned around one job.** The first version put every field on one long page. It now explains the client's message in plain words, shows a seven-card checklist of what is needed before a price, and keeps the reply to send beside it.
 - **Follow-up mode is finished now.** Pasting the client's answers to update the brief was planned for later and is in this version.
 
 ## Three major improvements for Round 3
 
-1. **Hindi, Hinglish and screenshots.** Read the way Indian clients really write, including a screenshot of a chat or a voice note.
+1. **Full Hindi and Hinglish, plus screenshots.** Go beyond the common Hinglish words handled now: read whole messages the way Indian clients write, including a screenshot of a chat or a voice note.
 2. **Scope-risk score and change log.** Score how risky a request is to price, then compare two versions of it and list what was added, removed or changed.
 3. **Client sign-off link.** Share a read-only brief where the client answers the open questions and approves it, so both sides keep one agreed version.
