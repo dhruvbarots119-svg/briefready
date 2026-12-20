@@ -1,6 +1,8 @@
 # BriefReady
 
-**Paste a vague client request. Get a clear draft brief, with every confirmed point quoted from the original.**
+**Find out what your client forgot to tell you, before you quote a price.**
+
+For freelancers and small agencies. Paste a client's message and get the missing details, a draft brief and the questions to send back.
 
 - **Live app:** https://briefready-one-psi.vercel.app (no sign-in)
 - **Source:** https://github.com/dhruvbarots119-svg/briefready
@@ -17,20 +19,21 @@ BriefReady lists them. It shows what the client settled, what they half said and
 ## Try it in 30 seconds
 
 1. Open the [live app](https://briefready-one-psi.vercel.app). An example review is already on the page.
-2. Select a sample, or paste your own request and select **Review request**.
-3. Select a highlighted phrase to jump to the point it supports.
-4. Change a status or type an answer. The brief, decisions and questions update.
-5. Select **Copy brief**, **Copy questions** or **Copy all as Markdown**.
+2. Select a sample, or paste a client's message and select **Find the gaps**.
+3. Read the verdict. It shows how many of the 14 key details are still open. Select any detail to see why.
+4. Under **Review**, select **Answer** on a point and type what the client told you. The brief and questions update.
+5. Open **Brief** or **Questions** and copy what you need, or use **Copy all as Markdown**.
 
 ## Features
 
+- **A plain verdict.** "Not ready to quote", with each of the 14 key details marked confirmed, unclear or missing.
 - **Original beside the review.** Cited phrases are highlighted in the request, and each links to its point and back.
 - **Confirmed, Unclear and Missing points.** Confirmed and Unclear points found by the rules cite the exact words from the request.
 - **Vague terms.** Words such as "modern", "clean", "ASAP" and "cheap" are flagged, each with the reason it is vague.
 - **Open decisions.** Pages, features, content owner, deadline, budget, design references, hosting and domain, payments, definition of done, decision-maker and third-party systems, plus project type, goal and audience.
 - **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed".
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
-- **Inline editing.** Points, reasons, decisions, brief, deliverables and questions are all editable. **Edit request** loads the original text back into the form.
+- **Inline editing.** Points, reasons, brief, deliverables and questions are all editable. **Edit** beside the original loads it back into the form.
 - **Cautious by design.** "Maybe a blog" is Unclear. "We don't need login" goes to Out of scope. "03/04/2027" is Unclear because it reads two ways. "Around ₹50,000" is not treated as an agreed budget.
 
 ## How it works
@@ -66,7 +69,7 @@ flowchart TD
 | Zod 4 | Checking input, API responses and AI output |
 | Vitest 5 | Tests |
 | ESLint with `eslint-config-next` | Linting |
-| Schibsted Grotesk (SIL Open Font License), through `next/font` | Typeface, served from the app itself |
+| Geist (SIL Open Font License), through `next/font` | Typeface, served from the app itself |
 | Gemini API (optional, called over REST, no SDK) | Extra extraction |
 | Vercel | Hosting |
 
@@ -75,7 +78,7 @@ There is no database and there are no accounts.
 ## AI disclosure
 
 - **Building it:** the code, tests, interface text and documentation were written with **Claude Code** (Claude Opus 5.5) during the build window, working from the author's product specification.
-- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app currently runs **without** a key, so its results come from the rules engine. The line under the review heading says which was used.
+- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app currently runs **without** a key, so its results come from the rules engine. The footer says which was used.
 
 ## Privacy and limits
 
