@@ -90,12 +90,12 @@ export function Workspace() {
     setText(request);
     const pending = fetchReview(request);
     setPhase("folding");
-    await wait(calm ? 0 : 900);
+    await wait(calm ? 0 : 500);
     setPhase("working");
     window.scrollTo({ top: 0 });
     for (let i = 0; i < STAGES.length; i++) {
       setStage(i);
-      await wait(calm ? 400 : 1400);
+      await wait(calm ? 300 : 400);
     }
     const result = await pending;
     // Examples share one slot, so trying a few doesn't fill up the list.

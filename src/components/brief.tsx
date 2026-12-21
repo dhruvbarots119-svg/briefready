@@ -19,7 +19,7 @@ export function outputs(doc: Project) {
   const questions = doc.questions ?? openQuestions(doc);
   const decisions = buildDecisions(doc.points).map((d) => ({ ...d, why: doc.whys[d.field] ?? d.why }));
   const brief = () => briefToMarkdown(rows, deliverables);
-  return { rows, deliverables, questions, brief, chatBrief: () => chatText(brief()), all: () => allToMarkdown(doc, { decisions, questions, rows, deliverables }) };
+  return { rows, deliverables, questions, decisions, brief, chatBrief: () => chatText(brief()), all: () => allToMarkdown(doc, { decisions, questions, rows, deliverables }) };
 }
 /** A follow-up only asks what is still open. The first message is topped up to five questions. */
 export function openQuestions(doc: Project) {
@@ -40,7 +40,7 @@ export function savePoint(doc: Project, patch: (p: Partial<Project>) => void, id
 
 /** The agreed document: only confirmed details, everything else "To be confirmed". */
 export function Brief({ doc, patch, onEdit }: { doc: Project; patch: (p: Partial<Project>) => void; onEdit: (field: FieldId) => void }) {
-  const { rows, deliverables, brief, chatBrief, all } = outputs(doc);
+  const { rows, deliverables, decisions, brief, chatBrief, all } = outputs(doc);
   const details = fieldStatuses(doc.points), settled = details.filter((d) => d.status === "confirmed").length;
 
   return (
@@ -66,6 +66,27 @@ export function Brief({ doc, patch, onEdit }: { doc: Project; patch: (p: Partial
           </div>
         ))}
       </dl>
+
+      {decisions.length > 0 && (
+        <section aria-labelledby="decide-title" className="no-print mt-7 px-5 sm:px-8">
+          <div className="flex items-baseline justify-between gap-4">
+            <h3 id="decide-title" className="font-medium">Decisions still open</h3>
+            <p className="text-[0.9375rem] text-soft tabular-nums">{decisions.length} to settle</p>
+          </div>
+          <p className="mt-0.5 text-[0.9375rem] text-soft">Someone has to decide these before you can quote. Your questions ask about each one.</p>
+          <ul className="mt-2 border-t border-hair">
+            {decisions.map((d) => (
+              <li key={d.field} className="border-b border-hair">
+                <button type="button" onClick={() => onEdit(d.field)} aria-label={`${d.label}: still open. ${d.why}. Fill it in`}
+                  className="-mx-3 grid w-[calc(100%+1.5rem)] gap-x-4 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-mist sm:grid-cols-[10rem_1fr]">
+                  <span className="flex items-center gap-2 font-medium"><span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-mark ring-1 ring-ink/20" />{d.label}</span>
+                  <span className="text-soft">{d.why}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="deliver-title" className="mt-7 px-5 pb-7 sm:px-8">
         <h3 id="deliver-title" className="font-medium">What you’ll deliver</h3>

@@ -198,6 +198,8 @@ const DATE_RE = new RegExp(`\\b(?:(?:by|before|on|until|no later than) (?:the )?
 const SOFT_DATE = new RegExp(
   `\\b(?:(?:by|before|in|within|around|until|for|during|end of|start of) (?:the )?)+(?:(?:early|mid|late|end of|start of|middle of|next|this) ?-?)*(?:the )?(?:${MONTH}(?: \\d{4})?|monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|(?:week|month|year|quarter)\\b|diwali|holi|christmas|new year|navratri|eid|pongal|onam|summer|winter|festive season|(?:about |around )?(?:\\d+|a|one|two|three|four|five|six|eight|ten|a few|a couple of)(?:\\s*(?:-|to)\\s*\\d+)? (?:days?|weeks?|months?))\\b|\\bnext (?:week|month|year)\\b`, "i");
 const URGENT = /\b(?:asap|as soon as possible|urgent(?:ly)?|right away|immediately|quick(?:ly)?|soon|fast(?= (?:turnaround|delivery of the (?:site|project)))|tight deadline|jaldi|jldi|jald se jald)\b/i;
+const FLEXIBLE = /\b(?:(?:timeline|deadline|dates?|timing|schedule)\s+(?:is\s+)?(?:flexible|open|negotiable|tbd|not fixed)|no (?:rush|hurry|fixed (?:deadline|date))|whenever (?:you can|it'?s ready))\b/i;
+const HINDI_SPAN = /\b(?:\d+|ek|do|teen|char|chaar) (?:hafte|haftey|hafton|din|dino|mahine|mahina)(?: (?:mein|me|tak))?\b/i;
 const DUE = /\b(?:by|before|until|no later than|deadline|due|launch\w*|live|ready|finish\w*|complete\w*|deliver\w*|target|done)\b/i;
 const PAST = /\b(?:since|opened|founded|started|established|last)\b/i;
 const DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
@@ -248,6 +250,9 @@ export function detectDeadline(clauses: Clause[]): Hit[] {
     }
     const urgent = URGENT.exec(c.text);
     if (urgent) hits.push({ ...base, kind: "urgent", status: "unclear", detail: "", start: c.start + urgent.index, quote: urgent[0], note: "Signals urgency but gives no date." });
+    const open = FLEXIBLE.exec(c.text), hindi = HINDI_SPAN.exec(c.text);
+    if (open) hits.push({ ...base, kind: "flexible", status: "unclear", detail: "", start: c.start + open.index, quote: open[0], note: "Says the timing is open, so there is no date to plan around." });
+    else if (hindi && !soft) hits.push({ ...base, kind: "soft", status: "unclear", detail: "", start: c.start + hindi.index, quote: hindi[0], note: "A duration with no start date, so it doesn't give a calendar date." });
   }
   return hits;
 }
@@ -258,8 +263,8 @@ const CUR = "(?:₹|rs\\.?|inr|\\$|usd|£|gbp|€|eur)";
 const UNIT = "(?:\\s*(?:k|lakhs?|lacs?|crores?|cr|thousand|million)\\b)?";
 const FIG = "\\d[\\d,]*(?:\\.\\d+)?";
 const MONEY = new RegExp(
-  `(?<![a-z\\d])${CUR}\\s*${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${CUR}?\\s*${FIG}${UNIT})?|\\b${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${FIG}${UNIT})?\\s*(?:rupees|rs|inr|dollars|usd|pounds|euros)\\b|\\b${FIG}\\s*(?:lakhs?|lacs?)\\b`, "i");
-const BUDGET_CUE = /\b(?:budget|spend|pay you|afford|for the (?:whole |entire )?(?:project|website|site|app|work|job)|set aside|invest|maximum|quote|project cost)\b/i;
+  `(?<![a-z\\d])${CUR}\\s*${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${CUR}?\\s*${FIG}${UNIT})?|\\b${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${FIG}${UNIT})?\\s*(?:rupees|rs|inr|dollars|usd|pounds|euros)\\b|\\b${FIG}\\s*(?:lakhs?|lacs?|hazaa?r|hajaa?r)\\b`, "i");
+const BUDGET_CUE = /\b(?:budget|spend|pay you|can pay|pay up ?to|willing to pay|afford|for the (?:whole |entire )?(?:project|website|site|app|work|job)|set aside|invest|maximum|quote|project cost)\b/i;
 const PRICE_CUE = /\b(?:each|per|every|starting (?:at|from)|starts? (?:at|from)|priced?|prices|sells?|selling|sold|minimum order|orders? (?:above|over|below|under)|revenue|turnover)\b/i;
 const CHEAP = /\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?: price[ds]?| cost| rate)?|low budget|tight budget|small budget|limited budget|best price|budget (?:is |'s )?(?:low|tight|small|limited|kam)|kam budget|sasta|saste|sasti)\b/i;
 
@@ -281,10 +286,12 @@ export function detectBudget(clauses: Clause[]): Hit[] {
       else hits.push({ ...base, kind: m[0].replace(/\s/g, "").toLowerCase(), status: "confirmed", detail: m[0].trim(), ...at, note: "An amount is stated for the project." });
       continue;
     }
-    const bare = /\bbudget\b[^.]{0,20}?\b\d[\d,]{2,}k?\b|\bbudget\b[^.]{0,12}?\b\d+k\b/i.exec(c.text);
+    const bare = /\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,20}?\b\d[\d,]{2,}k?\b|\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,12}?\b\d+k\b/i.exec(c.text);
+    const open = /\b(?:budget|price|pricing|cost|rate|fees?)s? (?:is |are )?(?:negotiable|flexible|open|tbd|not fixed)\b/i.exec(c.text);
     const cheap = CHEAP.exec(c.text);
     const word = /\bbudget\b/i.exec(c.text);
     if (bare) hits.push({ ...base, kind: "bare", status: "unclear", detail: "", start: c.start + bare.index, quote: bare[0], note: "A number with no currency." });
+    else if (open) hits.push({ ...base, kind: "open", status: "unclear", detail: "", start: c.start + open.index, quote: open[0], note: "Says the price is open but gives no figure." });
     else if (cheap) hits.push({ ...base, kind: "cheap", status: "unclear", detail: "", start: c.start + cheap.index, quote: cheap[0], note: "Suggests a low budget but gives no figure." });
     else if (word) hits.push({ ...base, kind: "word", status: "unclear", detail: "", ...phraseFrom(c, word.index, word[0].length, 4), note: "Mentions a budget but gives no figure." });
   }
@@ -294,7 +301,7 @@ export function detectBudget(clauses: Clause[]): Hit[] {
 /* --------------------------------------------------------------- payments */
 
 const METHOD = /\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|google pay|gpay|cash on delivery|cod|credit cards?|debit cards?|pay(?:ing)? by card|card payments?|net ?banking|cashfree|instamojo)\b/i;
-const PAY = /\b(?:online payments?|payment gateway|accept payments?|take payments?|payments?(?! (?:terms|schedule|to you))|pay(?! (?:you|for (?:this|the (?:website|site|project|work|app)))\b)|paid online|deposits?)\b/i;
+const PAY = /\b(?:online payments?|payment gateway|accept payments?|take payments?|payments?(?! (?:terms|schedule|to you))|pay(?!\s+(?:you\b|up ?to\b|around\b|about\b|rs\b|inr\b|[\d₹$]|for (?:this|the (?:website|site|project|work|app))\b))|paid online|deposits?)\b/i;
 
 export function detectPayments(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
@@ -449,7 +456,7 @@ export function detectDone(clauses: Clause[]): Hit[] {
 
 export function detectDecider(clauses: Clause[]): Hit[] {
   for (const c of clauses) {
-    const m = /\b(?:(?:i|we|[\w.]+(?: \w+)?)(?:'ll| will| can| would)? (?:be )?(?:approve|approving|sign(?:ing)? off|decide|make the final (?:call|decision)|(?:have|has|give|gives) (?:the )?final (?:say|approval|word)))|(?:approval|sign-?off|final (?:say|decision|approval)|decision[- ]maker|point of contact)\b/i.exec(c.text);
+    const m = /\b(?:(?:i|we|[\w.]+(?: \w+)?)(?:'ll| will| can| would)? (?:be )?(?:approves?|approving|signs? off|signing off|decides?|make the final (?:call|decision)|(?:have|has|give|gives) (?:the )?final (?:say|approval|word)))|(?:approval|sign-?off|final (?:say|decision|approval)|decision[- ]maker|point of contact)\b/i.exec(c.text);
     if (!m) continue;
     const p = /^(?:approval|sign|final|decision|point)/i.test(m[0]) ? clausePhrase(c) : phraseFrom(c, m.index, m[0].length, 4);
     const group = /\b(?:we|team|everyone|board|committee|management|partners?|both|family|directors)\b/i.test(c.text);
