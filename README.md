@@ -4,7 +4,7 @@
 
 For freelancers and small agencies. Paste a client's message and get a ready-to-send reply with the questions to ask, plus a draft brief.
 
-- **Live app:** https://briefready-one-psi.vercel.app (no sign-in)
+- **Live app:** https://getbriefready.vercel.app (no sign-in; also at https://briefready-one-psi.vercel.app)
 - **Source:** https://github.com/dhruvbarots119-svg/briefready
 - **Round 2 notes:** [SUBMISSION.md](SUBMISSION.md)
 
@@ -24,7 +24,7 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 ## Try it in 30 seconds
 
-1. Open the [live app](https://briefready-one-psi.vercel.app). A small robot says hi.
+1. Open the [live app](https://getbriefready.vercel.app). A small robot says hi.
 2. Pick one of the 4 sample requests (one click each), or paste a client's message and select **Get my questions**.
 3. One page explains it all: **what your client is asking for** in plain words, a checklist of the seven things you need before giving a price, and a reply to send. Edit any line, then select **Copy message** or **WhatsApp**.
 4. When the client replies, paste their whole message. In an example, select **Use a sample reply**. The answers are sorted into the brief.

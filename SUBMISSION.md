@@ -1,6 +1,6 @@
 # BriefReady: Round 2 submission
 
-- **Live app:** https://briefready-one-psi.vercel.app (no sign-in)
+- **Live app:** https://getbriefready.vercel.app (no sign-in; also at https://briefready-one-psi.vercel.app)
 - **Source:** https://github.com/dhruvbarots119-svg/briefready
 - **Event:** CodeUnited India 2026, Round 2 (The Build)
 
