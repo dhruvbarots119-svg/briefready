@@ -45,12 +45,14 @@ const RESPONSE_SCHEMA = {
 /** Calls Gemini and validates the reply. Throws on any failure; the caller falls back. */
 export async function askGemini(request: string, key: string): Promise<AiOutput> {
   const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
-  const res = await fetch(
+  // One time limit covers both tries.
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  const call = () => fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": key },
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal,
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
         contents: [{ role: "user", parts: [{ text: `<request>\n${request}\n</request>` }] }],
@@ -59,6 +61,12 @@ export async function askGemini(request: string, key: string): Promise<AiOutput>
       }),
     },
   );
+  let res = await call();
+  // Busy or rate-limited: one short pause and a second try usually gets through.
+  if ([429, 500, 503].includes(res.status)) {
+    await new Promise((r) => setTimeout(r, 400));
+    res = await call();
+  }
   if (!res.ok) throw new Error(`Gemini returned ${res.status}`);
   const body = await res.json();
   const parts: { text?: string; thought?: boolean }[] = body?.candidates?.[0]?.content?.parts ?? [];

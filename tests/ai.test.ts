@@ -57,6 +57,12 @@ describe("falling back when AI fails", () => {
     vi.stubGlobal("fetch", vi.fn(impl));
     expect(await reviewRequest(TEXT, "test-key")).toEqual(rules);
   });
+  it("tries once more when Gemini is busy", async () => {
+    const fetchMock = vi.fn().mockResolvedValueOnce(reply({}, 503)).mockResolvedValueOnce(reply({ points: [point({})], vague: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await reviewRequest(TEXT, "test-key")).engine).toBe("rules+ai");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
   it("makes no AI call without a key", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
