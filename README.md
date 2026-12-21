@@ -88,7 +88,7 @@ flowchart TD
 | ESLint with `eslint-config-next` | Linting |
 | Instrument Sans and Geist Mono (SIL Open Font License), through `next/font` | Typefaces, served from the app itself |
 | Canvas 2D, Web Audio, Web Speech and Clipboard browser APIs | Robot, planes and pointer, sound effects, dictation and reading aloud, copying |
-| Gemini API (optional, called over REST, no SDK) | Extra extraction |
+| Gemini API (`gemini-flash-lite-latest`, called over REST, no SDK) | Extra extraction |
 | Kokoro-82M, through `kokoro-js` (Apache 2.0) | Generated the robot's voice clips before release. It isn't part of the app. |
 | Vercel | Hosting |
 
@@ -98,7 +98,7 @@ There is no database and there are no accounts. Projects are kept in the browser
 
 - **Building it:** the code, tests, interface text and documentation were written with **Claude Code** (Claude Opus 5.5) during the build window, working from the author's product specification.
 - **The robot's voice:** the short clips in `public/voice/` were made once, offline, with the open **Kokoro-82M** speech model (`kokoro-js`, Apache-2.0), and each clip was checked by transcribing it with **Whisper** (`Xenova/whisper-base.en` via `@huggingface/transformers`). Neither runs in the app.
-- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app currently runs **without** a key, so its results come from the rules engine. The footer says which was used.
+- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app has a key set and uses Gemini Flash-Lite with minimal thinking, which answers in about 2 seconds, inside the loading screen. If Gemini is slow, busy or wrong, the rules result is shown instead. The footer says which was used.
 
 ## Privacy and limits
 

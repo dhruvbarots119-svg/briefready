@@ -32,12 +32,12 @@
 - **Stack:** Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4, Zod 4, Vitest 5, Vercel. No database and no accounts.
 - **Rules engine:** plain TypeScript functions with no outside calls. The request is split into sentences and clauses with character positions, so quotes are slices of the original. Detectors cover 14 essential fields.
 - **Firmness check:** each finding is tested for tentative wording, negatives and descriptions of today's process before it can be Confirmed. Two different dates or budgets become a conflict, marked Unclear.
-- **AI layer:** Gemini is called from the server only, with structured JSON output and an 8 second limit. Zod checks the reply. A quote that isn't in the request word for word is dropped and its point becomes Unclear. AI can't confirm deadlines or budgets and can't overrule the rules.
+- **AI layer:** Gemini is called from the server only, with structured JSON output, minimal thinking and an 8 second limit. Zod checks the reply. A quote that isn't in the request word for word is dropped and its point becomes Unclear. AI can't confirm deadlines or budgets and can't overrule the rules.
 - **Safety:** input limits, a per-address rate limit, and AI text shown as plain text. The app doesn't log request text.
 - **Accessibility:** labelled controls, keyboard access, visible focus, status messages for screen readers, reduced-motion support, and text colours checked against WCAG AA contrast.
 - **Tests:** run `npm test`. AI behaviour is tested with a stand-in, not the live Gemini service.
 
-**AI use:** built with Claude Code (Claude Opus 5.5). The live app currently runs without a Gemini key, so its results come from the rules engine. See the [README](README.md#ai-disclosure) for every library and service used.
+**AI use:** built with Claude Code (Claude Opus 5.5). The live app runs the rules engine plus Gemini Flash-Lite, and falls back to the rules alone if Gemini fails. See the [README](README.md#ai-disclosure) for every library and service used.
 
 ## Changes from the Round 1 plan
 

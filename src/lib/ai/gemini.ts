@@ -44,7 +44,7 @@ const RESPONSE_SCHEMA = {
 
 /** Calls Gemini and validates the reply. Throws on any failure; the caller falls back. */
 export async function askGemini(request: string, key: string): Promise<AiOutput> {
-  const model = process.env.GEMINI_MODEL || "gemini-flash-latest";
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const res = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
     {
@@ -54,7 +54,8 @@ export async function askGemini(request: string, key: string): Promise<AiOutput>
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: INSTRUCTIONS }] },
         contents: [{ role: "user", parts: [{ text: `<request>\n${request}\n</request>` }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
+        // Minimal thinking: extraction is simple, and a judge should not wait for the AI.
+        generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA, thinkingConfig: { thinkingLevel: "minimal" } },
       }),
     },
   );
