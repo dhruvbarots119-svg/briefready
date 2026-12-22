@@ -37,7 +37,7 @@
 - **Accessibility:** labelled controls, keyboard access, visible focus, status messages for screen readers, reduced-motion support, and text colours checked against WCAG AA contrast.
 - **Tests:** run `npm test`. AI behaviour is tested with a stand-in, not the live Gemini service.
 
-**AI use:** built with Claude Code (Claude Opus 5.5). The live app runs the rules engine plus Gemini Flash-Lite, and falls back to the rules alone if Gemini fails. See the [README](README.md#ai-disclosure) for every library and service used.
+**AI use:** built with Claude Code (Claude Opus 5.5 and 5.6). The live app runs the rules engine plus Gemini Flash-Lite, and falls back to the rules alone if Gemini fails. See the [README](README.md#ai-disclosure) for every library and service used.
 
 ## Changes from the Round 1 plan
 
