@@ -6,6 +6,8 @@ import type { AiOutput } from "../schema";
 
 /** Dates and money are too costly to get wrong, so only the rules can confirm them. */
 const RULES_ONLY: FieldId[] = ["deadline", "budget"];
+/** Words that name a thing. AI sometimes calls these vague, and they aren't. */
+const PLAIN_NOUN = /^(?:(?:a|an|the|my|our) )?(?:shop|store|website|site|web ?page|app|system|platform|business|company|startup|studio|clinic|school|restaurant|cafe|bakery|customers?|users?|members?|clients?|products?|menu|photos?|budget|deadline)$/i;
 /** Fields that hold many separate items, where AI may add ones the rules missed. */
 const LISTS: FieldId[] = ["features", "integrations"];
 
@@ -57,7 +59,7 @@ export function mergeAi(base: Analysis, ai: AiOutput): Analysis {
   const vague = [...base.vague];
   ai.vague.forEach((v, i) => {
     const start = findQuote(base.request, v.quote);
-    if (start === -1) return;
+    if (start === -1 || PLAIN_NOUN.test(v.quote.trim())) return;
     if (vague.some((o) => start < o.start + o.quote.length && start + v.quote.length > o.start)) return;
     vague.push({ id: `v-ai-${i}`, quote: v.quote, start, why: v.why });
   });

@@ -58,7 +58,7 @@ flowchart TD
     B --> C[Rules engine<br/>clauses, vague terms, detectors]
     C --> D{GEMINI_API_KEY set?}
     D -- No --> H[Points with exact quotes]
-    D -- Yes --> E[Gemini, 8 second limit]
+    D -- Yes --> E[Gemini, 4.5 second limit]
     E -- Error, slow or wrong shape --> H
     E -- Valid reply --> F{Is each quote in the<br/>request word for word?}
     F -- Yes --> H
@@ -98,7 +98,7 @@ There is no database and there are no accounts. Projects are kept in the browser
 
 - **Building it:** the code, tests, interface text and documentation were written with **Claude Code** (Claude Opus 5.5) during the build window, working from the author's product specification.
 - **The robot's voice:** the short clips in `public/voice/` were made once, offline, with the open **Kokoro-82M** speech model (`kokoro-js`, Apache-2.0), and each clip was checked by transcribing it with **Whisper** (`Xenova/whisper-base.en` via `@huggingface/transformers`). Neither runs in the app.
-- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app has a key set and uses Gemini Flash-Lite with minimal thinking, which answers in about 2 seconds, inside the loading screen. If Gemini is slow, busy or wrong, the rules result is shown instead. The footer says which was used.
+- **Running it:** AI is used only if `GEMINI_API_KEY` is set. The live app has a key set and uses Gemini Flash-Lite with minimal thinking, which usually answers in 2 to 3 seconds, about as long as the loading screen. If Gemini is slow, busy or wrong, the rules result is shown instead. The footer says which was used.
 
 ## Privacy and limits
 

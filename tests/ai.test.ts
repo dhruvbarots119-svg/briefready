@@ -44,6 +44,15 @@ describe("checking AI output", () => {
   });
 });
 
+describe("AI vague terms", () => {
+  it("drops plain nouns and keeps real judgement words", () => {
+    const text = "I want a website for my shop, quite classic.";
+    const vague = mergeAi(analyzeRequest(text), { points: [], vague: [{ quote: "shop", why: "x" }, { quote: "classic", why: "Taste." }] }).vague.map((v) => v.quote);
+    expect(vague).toContain("classic");
+    expect(vague).not.toContain("shop");
+  });
+});
+
 describe("falling back when AI fails", () => {
   const rules = analyzeRequest(TEXT);
   it.each([

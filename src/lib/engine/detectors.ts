@@ -289,7 +289,7 @@ export function detectBudget(clauses: Clause[]): Hit[] {
     const bare = /\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,20}?\b\d[\d,]{2,}k?\b|\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,12}?\b\d+k\b/i.exec(c.text);
     const open = /\b(?:budget|price|pricing|cost|rate|fees?)s? (?:is |are )?(?:negotiable|flexible|open|tbd|not fixed)\b/i.exec(c.text);
     const cheap = CHEAP.exec(c.text);
-    const word = /\bbudget\b/i.exec(c.text);
+    const word = /\b(?:(?:do not|don['’]t) have (?:a |any )?|no )?(?:fixed )?budget\b/i.exec(c.text);
     if (bare) hits.push({ ...base, kind: "bare", status: "unclear", detail: "", start: c.start + bare.index, quote: bare[0], note: "A number with no currency." });
     else if (open) hits.push({ ...base, kind: "open", status: "unclear", detail: "", start: c.start + open.index, quote: open[0], note: "Says the price is open but gives no figure." });
     else if (cheap) hits.push({ ...base, kind: "cheap", status: "unclear", detail: "", start: c.start + cheap.index, quote: cheap[0], note: "Suggests a low budget but gives no figure." });
@@ -303,10 +303,18 @@ export function detectBudget(clauses: Clause[]): Hit[] {
 const METHOD = /\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|google pay|gpay|cash on delivery|cod|credit cards?|debit cards?|pay(?:ing)? by card|card payments?|net ?banking|cashfree|instamojo)\b/i;
 const PAY = /\b(?:online payments?|payment gateway|accept payments?|take payments?|payments?(?! (?:terms|schedule|to you))|pay(?!\s+(?:you\b|up ?to\b|around\b|about\b|rs\b|inr\b|[\d₹$]|for (?:this|the (?:website|site|project|work|app))\b))|paid online|deposits?)\b/i;
 
+/** "No payments needed", but not "no payments yet", which is only true for now. */
+const NO_PAY = /\b(?:no|without(?: any)?) (?:online |card )?payments?(?: gateway)?(?: (?:is |are )?(?:needed|required|necessary))?(?=\s*(?:$|[.,;!?)]|and\b|or\b|for now\b))/i;
+
 export function detectPayments(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
   const base = { field: "payments" as const, label: "Payments" };
   for (const c of clauses) {
+    const none = NO_PAY.exec(c.text);
+    if (none && !c.hedged && !c.current) {
+      hits.push({ ...base, kind: "none", status: "confirmed", detail: "No online payments", start: c.start + none.index, quote: none[0], note: "The request rules this out." });
+      continue;
+    }
     const method = METHOD.exec(c.text);
     const pay = PAY.exec(c.text);
     if (!method && !pay) continue;

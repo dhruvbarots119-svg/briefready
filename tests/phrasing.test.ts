@@ -21,4 +21,14 @@ describe("everyday phrasing", () => {
     expect(s.deadline).toBe("unclear");
     expect(s.budget).toBe("unclear");
   });
+  it("reads “no payments needed” as ruled out, and quotes the “No”", () => {
+    const pay = (t: string) => analyzeRequest(t).points.find((p) => p.field === "payments")!;
+    expect(pay("We need an app for our school. No payments needed.")).toMatchObject({ status: "confirmed", detail: "No online payments", quote: "No payments needed" });
+    expect(pay("We need an app for our school. No payments yet, maybe later.").status).not.toBe("confirmed");
+  });
+  it("keeps the negative in a quote about having no budget", () => {
+    const b = analyzeRequest("We need an app. We do not have a budget yet.").points.find((p) => p.field === "budget")!;
+    expect(b.status).toBe("unclear");
+    expect(b.quote).toContain("do not have a budget");
+  });
 });
