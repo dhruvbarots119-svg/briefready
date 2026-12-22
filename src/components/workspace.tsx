@@ -142,7 +142,7 @@ export function Workspace() {
       {!doc && <Steps current={phase === "working" ? 1 : 0} />}
       <footer className="px-5 pt-4 pb-6 text-center text-sm text-soft">
         <p className="mx-auto w-fit rounded-xl bg-paper px-3 py-1">
-          {!doc ? "Checked by rules, with help from Google Gemini. " : doc.engine === "rules+ai" ? "Checked by rules and AI. " : "Checked by rules, not AI. "}Projects are saved only in this browser.{" "}
+          {!doc ? "Your message is checked by rules and sent to Google Gemini, so leave out private details. " : doc.engine === "rules+ai" ? "Checked by rules and AI. " : "Checked by rules, not AI. "}{doc && "This is a draft to review, not a contract. "}Projects are saved only in this browser.{" "}
           <a href="https://github.com/dhruvbarots119-svg/briefready" className="font-medium text-ink underline underline-offset-4">Source on GitHub</a>
         </p>
       </footer>
