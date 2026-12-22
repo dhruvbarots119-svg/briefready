@@ -304,7 +304,7 @@ const METHOD = /\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|google pay|gpay|ca
 const PAY = /\b(?:online payments?|payment gateway|accept payments?|take payments?|payments?(?! (?:terms|schedule|to you))|pay(?!\s+(?:you\b|up ?to\b|around\b|about\b|rs\b|inr\b|[\d₹$]|for (?:this|the (?:website|site|project|work|app))\b))|paid online|deposits?)\b/i;
 
 /** "No payments needed", but not "no payments yet", which is only true for now. */
-const NO_PAY = /\b(?:no|without(?: any)?) (?:online |card )?payments?(?: gateway)?(?: (?:is |are )?(?:needed|required|necessary))?(?=\s*(?:$|[.,;!?)]|and\b|or\b|for now\b))/i;
+const NO_PAY = /\b(?:(?:do not|don['’]t) (?:need|want)(?: any)?|no|without(?: any)?) (?:online |card )?payments?(?: gateway)?(?: (?:is |are )?(?:needed|required|necessary))?(?=\s*(?:$|[.,;!?)]|and\b|or\b|because\b|as\b|since\b))/i;
 
 export function detectPayments(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
