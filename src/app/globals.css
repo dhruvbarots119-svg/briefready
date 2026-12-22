@@ -11,16 +11,60 @@
   --color-ink: #0a0a0a;
   --color-mark: #ffd257;
   --color-mark-soft: #fff3cf;
+  /* Card outlines, the client's chat bubble, and the pressed look of black buttons. */
+  --color-line: #d6d6d6;
+  --color-chat: #f0f0f0;
+  --color-ink-hover: #333333;
   --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :root {
   color-scheme: light;
+  --grid: #f5f5f5;
+  --page-top: #ffffff;
+  --page-foot: #f8f8f8;
+  --page-under: #ececec;
+  --page-edge: #dcdcdc;
+  --page-edge-low: #d2d2d2;
+  --rim: rgb(0 0 0 / 0.07);
+}
+
+/* The same paper at night: near-black sheets, white ink, the same yellow. Printing stays light. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: #131313;
+    --color-mist: #292929;
+    --color-hair: #383838;
+    --color-edge: #858585;
+    --color-soft: #ababab;
+    --color-ink: #f4f4f4;
+    --color-mark-soft: #33290d;
+    --color-line: #3b3b3b;
+    --color-chat: #292929;
+    --color-ink-hover: #d2d2d2;
+    --grid: #1c1c1c;
+    --page-top: #1c1c1c;
+    --page-foot: #181818;
+    --page-under: #262626;
+    --page-edge: #3d3d3d;
+    --page-edge-low: #343434;
+    --rim: rgb(255 255 255 / 0.12);
+  }
+}
+/* The bot's bubble is white at night, where yellow words would be hard to read. */
+[data-theme="dark"] .bubble {
+  color: #0a0a0a;
+}
+/* Yellow always carries black text, in both themes. */
+.bg-mark,
+.hover\:bg-mark:hover {
+  color: #0a0a0a;
 }
 
 body {
   background-color: var(--color-paper);
-  background-image: linear-gradient(#f5f5f5 1px, transparent 1px), linear-gradient(90deg, #f5f5f5 1px, transparent 1px);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 16px 16px;
   overflow-x: clip;
   color: var(--color-ink);
@@ -32,7 +76,7 @@ body {
 
 ::selection {
   background: var(--color-mark);
-  color: var(--color-ink);
+  color: #0a0a0a;
 }
 
 :focus-visible {
@@ -133,11 +177,11 @@ label:has(input) {
   text-decoration-color: var(--color-ink);
   text-decoration-style: dotted;
 }
-.hl-unclear {
-  background: var(--color-mark);
-}
+.hl-unclear,
 a.hl:hover {
   background: var(--color-mark);
+  color: #0a0a0a;
+  text-decoration-color: transparent;
 }
 .hl-active,
 a.hl-active:hover {
@@ -178,8 +222,8 @@ a.hl-active:hover {
   transform: translate3d(0, 5px, -44px) scale(1.045) rotate(4.6deg);
 }
 .sheet::after {
-  background: linear-gradient(160deg, #fff, #ececec);
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.07), 0 10px 20px -10px rgb(0 0 0 / 0.28);
+  background: linear-gradient(160deg, var(--page-top), var(--page-under));
+  box-shadow: 0 0 0 1px var(--rim), 0 10px 20px -10px rgb(0 0 0 / 0.28);
   transform: translate3d(0, 3px, -22px) scale(1.022) rotate(-2.8deg);
 }
 .sheet:focus-within::before {
@@ -191,14 +235,14 @@ a.hl-active:hover {
 /* The thin lines under the top sheet are the edges of more pages. */
 .sheet-top {
   position: relative;
-  background: linear-gradient(170deg, #fff 60%, #f8f8f8);
+  background: linear-gradient(170deg, var(--page-top) 60%, var(--page-foot));
   box-shadow:
-    inset 0 1px 0 #fff,
-    0 0 0 1px rgb(0 0 0 / 0.06),
-    0 2px 0 #fff,
-    0 3px 0 #dcdcdc,
-    0 5px 0 #fff,
-    0 6px 0 #d2d2d2,
+    inset 0 1px 0 var(--page-top),
+    0 0 0 1px var(--rim),
+    0 2px 0 var(--page-top),
+    0 3px 0 var(--page-edge),
+    0 5px 0 var(--page-top),
+    0 6px 0 var(--page-edge-low),
     0 18px 30px -14px rgb(0 0 0 / 0.3);
 }
 

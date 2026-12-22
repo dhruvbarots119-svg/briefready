@@ -25,14 +25,16 @@
 17. Projects saved in the browser, so work survives a refresh and a slow client.
 18. Save the finished brief as a PDF or send it on WhatsApp.
 19. A plain-words summary of what the client is asking for, and a ready-to-quote checklist of seven cards with a progress ring.
-20. Slang, common misspellings and common Hinglish are understood, and empty or too-short messages are refused with a clear note.
+20. Slang, common misspellings, common Hinglish and basic Hindi script are understood, and empty or too-short messages are refused with a clear note.
+21. Dark mode that follows the device, with a switch.
+22. **Copy link** opens a project on another device, with no account and nothing stored on a server.
 
 ## Technology and implementation
 
 - **Stack:** Next.js 16 (App Router), React 19, strict TypeScript, Tailwind CSS 4, Zod 4, Vitest 5, Vercel. No database and no accounts.
 - **Rules engine:** plain TypeScript functions with no outside calls. The request is split into sentences and clauses with character positions, so quotes are slices of the original. Detectors cover 14 essential fields.
 - **Firmness check:** each finding is tested for tentative wording, negatives and descriptions of today's process before it can be Confirmed. Two different dates or budgets become a conflict, marked Unclear.
-- **AI layer:** Gemini is called from the server only, with structured JSON output, minimal thinking and a 4.5 second limit. Zod checks the reply. A quote that isn't in the request word for word is dropped and its point becomes Unclear. AI can't confirm deadlines or budgets and can't overrule the rules.
+- **AI layer:** Gemini is called from the server only, with structured JSON output, minimal thinking and a backup call if the first stalls. After 5 seconds the rules result is shown, and late AI findings are added if nothing has been edited. Zod checks the reply. A quote that isn't in the request word for word is dropped and its point becomes Unclear. AI can't confirm deadlines or budgets and can't overrule the rules.
 - **Safety:** input limits, a per-address rate limit, and AI text shown as plain text. The app doesn't log request text.
 - **Accessibility:** labelled controls, keyboard access, visible focus, status messages for screen readers, reduced-motion support, and text colours checked against WCAG AA contrast.
 - **Tests:** run `npm test`. AI behaviour is tested with a stand-in, not the live Gemini service.
@@ -41,7 +43,7 @@
 
 ## Changes from the Round 1 plan
 
-**Finished from the plan:** every Must, Should and Could feature, and all three improvements it named: quote checking in code, linked highlights and question ranking.
+**Finished from the plan:** every Must, Should and Could feature, dark mode, and all three improvements it named: quote checking in code, linked highlights and question ranking.
 
 **Changed**
 
@@ -51,11 +53,10 @@
 **Added**
 
 - **The client's reply.** Paste it and the answers are sorted into the brief. A follow-up asks only what is still open.
-- **Saved projects and common Hinglish.** The plan left both out of scope. Projects are saved in the browser, still with no account or database.
+- **Saved projects, Hinglish and basic Hindi script.** The plan left these out of scope. Projects are saved in the browser and can be opened on another device with a link, still with no account or database.
 
 **Not done**
 
-- **Dark mode.** The plan mentioned it. The app has one light theme.
 - **Testing with freelancers.** The plan was 15 to 20 real requests and 5 feedback sessions. Testing so far is automated tests and our own sample messages.
 
 ## Team
@@ -64,6 +65,6 @@ Zero to One is a solo team. **Dhruv Barot** did the research, product decisions,
 
 ## Three major improvements for Round 3
 
-1. **Full Hindi and Hinglish, plus screenshots and voice notes.** Go beyond the common Hinglish words handled now: read whole messages the way Indian clients send them, including a screenshot of a chat or a voice note.
+1. **Full Hindi and Hinglish, plus screenshots and voice notes.** Go beyond the common Hinglish and basic Hindi handled now: read whole messages the way Indian clients send them, including a screenshot of a chat or a voice note.
 2. **Scope-risk score and change log.** Score how risky a request is to price, then compare two versions of it and list what was added, removed or changed.
 3. **Client sign-off link.** Share a read-only brief where the client answers the open questions and approves it, so both sides keep one agreed version.

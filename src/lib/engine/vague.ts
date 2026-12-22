@@ -1,3 +1,4 @@
+import { hindiVague } from "./hindi";
 import { normalise } from "./text";
 import type { VagueFlag } from "./types";
 
@@ -11,7 +12,7 @@ const TERMS: [RegExp, string][] = [
   [/\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?:\s+price[ds]?)?|low budget|tight budget|small budget|limited budget|budget (?:is |'s )?(?:low|tight|small|limited|kam)|kam budget|sasta|saste|sasti)\b/gi, "Relative to an amount nobody has stated. It needs a figure or a ceiling."],
   [/\b(?:user[- ]friendly|easy[- ]to[- ]use|easy to (?:manage|update|navigate|understand)|intuitive)\b/gi, "Depends on who the user is and what they need to do. Name the task that must be easy."],
   [/\b(?:professional(?:[- ]looking)?|premium|high[- ]quality|top[- ]notch|world[- ]class|classy|elegant)\b/gi, "A judgement, not a requirement. It needs an example the client considers good enough."],
-  [/\b(?:beautiful|attractive|nice(?:r|[- ]looking)?(?!\s+to\s+have)|good[- ]looking|stunning|eye[- ]catching|sleek|stylish|cool|trendy|pretty|appealing|sexx*y+|sexi|awesome|amazing|fancy|catchy|perfect|wow|mast|badhiya|zabardast)\b/gi, "Personal taste. Two people can look at the same page and disagree."],
+  [/\b(?:beautiful|attractive|nice(?:r|[- ]looking)?(?!\s+to\s+have)|good[- ]looking|fresh look|stunning|eye[- ]catching|sleek|stylish|cool|trendy|pretty|appealing|sexx*y+|sexi|awesome|amazing|fancy|catchy|perfect|wow|mast|badhiya|zabardast)\b/gi, "Personal taste. Two people can look at the same page and disagree."],
   [/\b(?:unique|innovative|creative|different from others|stand(?:s)? out)\b/gi, "Says what to avoid being, not what to build. Ask which competitors it should differ from."],
   [/\b(?:state[- ]of[- ]the[- ]art|cutting[- ]edge|latest (?:tech(?:nology|nologies)?|design|trends?)|advanced|smart)\b/gi, "Names no specific technology or capability, so it cannot be estimated."],
   [/\b(?:scalable|robust|seamless(?:ly)?|flexible|powerful|efficient)\b/gi, "Needs a number to mean anything, such as how many users or orders it must handle."],
@@ -32,5 +33,6 @@ export function findVagueTerms(request: string): VagueFlag[] {
       flags.push({ id: `v${m.index}`, quote: request.slice(m.index, end), start: m.index, why });
     }
   }
+  flags.push(...hindiVague(request));
   return flags.sort((a, b) => a.start - b.start);
 }

@@ -42,6 +42,56 @@ describe("misspelled requests", () => {
   });
 });
 
+describe("unusual wording", () => {
+  const got = (text: string, field: string) => analyzeRequest(text).points.find((p) => p.field === field)!;
+  it.each([
+    ["We want a webpage for our NGO so donors can chip in online.", "project", "confirmed", "want a webpage"],
+    ["We're after an online presence for our yoga studio.", "project", "unclear", "online presence"],
+    ["Our ceiling is Rs 60,000. Not a rupee more.", "budget", "confirmed", "Rs 60,000"],
+    ["The total cost should not exceed 50000 rupees.", "budget", "confirmed", "50000 rupees"],
+    ["Got about 30 grand to play with.", "budget", "unclear", "about 30 grand"],
+    ["We need a website. Funds are tight.", "budget", "unclear", "Funds are tight"],
+    ["Please make an app to help farmers check crop prices.", "audience", "confirmed", "farmers"],
+    ["It's for housewives mostly.", "audience", "confirmed", "housewives"],
+    ["My wife has the last word on everything.", "decider", "confirmed", "My wife has the last word on everything"],
+    ["Run everything past Meera before it goes live.", "decider", "confirmed", "Run everything past Meera before it goes live"],
+    ["We need five screens.", "pages", "confirmed", "five screens"],
+    ["I'll write the wording myself.", "content", "confirmed", "I'll write the wording"],
+  ])("%s → %s %s", (text, field, status, quote) => {
+    expect(got(text, field)).toMatchObject({ status, quote });
+  });
+  it("isn't fooled by look-alikes", () => {
+    expect(got("Staff must log in every day.", "audience").quote).toBe("Staff");
+    expect(got("We need a site where you log in.", "audience").status).toBe("missing");
+    expect(got("We need a website for our kids clothing store.", "audience").status).toBe("missing");
+    expect(got("We need a store for gifts not more than ₹500.", "budget").status).not.toBe("confirmed");
+  });
+});
+
+describe("Hindi script", () => {
+  const read = (text: string) => Object.fromEntries(analyzeRequest(text).points.map((p) => [p.field, `${p.status}: ${p.quote ?? ""}`]));
+  it("finds the project, amount and rough date", () => {
+    expect(read("मुझे अपनी दुकान के लिए वेबसाइट चाहिए। बजट 20 हज़ार रुपये है। दिवाली से पहले चाहिए।")).toMatchObject({
+      project: "confirmed: वेबसाइट", budget: "confirmed: 20 हज़ार रुपये", deadline: "unclear: दिवाली से पहले",
+    });
+  });
+  it("reads the same words typed without the dot", () => {
+    expect(read("बजट 20 हजार रुपये है, वेबसाइट चाहिए।").budget).toBe("confirmed: 20 हजार रुपये");
+  });
+  it("keeps rounded and tentative details unclear", () => {
+    expect(read("वेबसाइट चाहिए। बजट लगभग 30 हज़ार है।").budget).toMatch(/^unclear/);
+    expect(read("शायद ऑनलाइन बुकिंग भी चाहिए।").features).toMatch(/^unclear/);
+  });
+  it("reads what is ruled out", () => {
+    const a = analyzeRequest("वेबसाइट चाहिए, ऑनलाइन पेमेंट नहीं चाहिए।");
+    expect(a.points.find((p) => p.field === "payments")).toMatchObject({ status: "confirmed", detail: "No online payments" });
+    expect(a.points.find((p) => p.field === "project")!.status).toBe("confirmed");
+  });
+  it("flags vague words", () => {
+    expect(analyzeRequest("सस्ती और अच्छी वेबसाइट चाहिए, जल्दी।").vague.map((v) => v.quote)).toEqual(["सस्ती", "अच्छी", "जल्दी"]);
+  });
+});
+
 describe("sample replies", () => {
   it("answer the sample they belong to", () => {
     for (const s of SAMPLES.filter((x) => x.id === "booking" || x.id === "crm")) {

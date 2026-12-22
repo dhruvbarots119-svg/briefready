@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { COLS, FACES, plot, ROWS, type Face, type FaceName } from "./faces";
 import { calmMotion, cellFont, letterAt } from "./plane";
 import { burst, onReact, type Reaction } from "./signals";
+import { isDark, watchTheme } from "./theme";
 import { canPlay, play, speak } from "./sound";
 
 export type BotMood = "idle" | "listen" | "watch" | "think" | "done";
@@ -35,6 +36,8 @@ function hands(pose: Face["pose"], t: number): [Spot, Spot] {
 
 /** The parts that never change are drawn once: a tiled shell, its antennas, ears and dark screen. */
 function buildShell(font: string) {
+  // Black parts would vanish on a dark page, so they lighten to charcoal.
+  const black = isDark() ? "#3d3d3d" : "#141414";
   const c = document.createElement("canvas"), d = 2;
   c.width = W * d;
   c.height = H * d;
@@ -55,11 +58,11 @@ function buildShell(font: string) {
     const dx = Math.max(r - i - 0.5, i + 0.5 - (w - r), 0), dy = Math.max(r - j - 0.5, j + 0.5 - (h - r), 0);
     return dx * dx + dy * dy <= r * r;
   };
-  for (const [x, lean] of [[HX + 6 * S, -1], [HX + 23 * S, 1]]) for (let j = 0; j < 3; j++) tile(x + (j === 2 ? lean * S : 0), HY - (j + 1) * S, "#141414", "#8f8f8f", 3, j);
+  for (const [x, lean] of [[HX + 6 * S, -1], [HX + 23 * S, 1]]) for (let j = 0; j < 3; j++) tile(x + (j === 2 ? lean * S : 0), HY - (j + 1) * S, black, "#8f8f8f", 3, j);
   for (const x of [HX - 2 * S, HX + HW * S]) for (let i = 0; i < 2; i++) for (let j = 0; j < 7; j++) {
     const outer = x < HX ? i === 0 : i === 1;
     if (outer && (j === 0 || j === 6)) continue;
-    tile(x + i * S, HY + (j + 7) * S, outer ? "#ffd257" : "#141414", outer ? "#6b4e00" : "#8f8f8f", i, j);
+    tile(x + i * S, HY + (j + 7) * S, outer ? "#ffd257" : black, outer ? "#6b4e00" : "#8f8f8f", i, j);
   }
   for (let j = 0; j < HH; j++) for (let i = 0; i < HW; i++) {
     if (!round(i, j, HW, HH, 6)) continue;
@@ -116,9 +119,10 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
-    const calm = calmMotion(), font = cellFont(), shell = buildShell(font), born = performance.now();
+    const calm = calmMotion(), font = cellFont(), born = performance.now();
     const glow = new Float32Array(COLS * ROWS), want = new Float32Array(COLS * ROWS);
     const at: [Spot, Spot] = hands("rest", 0);
+    let shell = buildShell(font), night = isDark();
     let ctx: CanvasRenderingContext2D | null = null, frame = 0, last = 0, mx = innerWidth / 2, my = innerHeight / 2, lookX = 0, lookY = 0, tilt = 0;
     let blinkAt = born + 4200, active = born, acting: (Reaction & { until: number }) | null = null, hop = -9999, quiet: ReturnType<typeof setTimeout> | undefined;
 
@@ -171,7 +175,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       // A dotted shadow on the paper below, smaller as the bot lifts.
       const spread = 11 - jump * 0.45;
       for (let i = -12; i <= 12; i++) for (let j = 0; j < 2; j++) if ((i / spread) ** 2 + ((j - 0.5) / 1.4) ** 2 < 1 && (i + j) % 2 === 0) {
-        g.fillStyle = "#d4d4d4";
+        g.fillStyle = night ? "#3a3a3a" : "#d4d4d4";
         g.fillRect(W / 2 + i * S, 163 + j * S, 3, 3);
       }
       g.save();
@@ -229,7 +233,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       if (name === "sleep") for (let i = 0; i < 3; i++) {
         const p = ((t / 2400 + i / 3) % 1);
         g.globalAlpha = Math.sin(p * Math.PI);
-        g.fillStyle = "#0a0a0a";
+        g.fillStyle = night ? "#f4f4f4" : "#0a0a0a";
         g.font = `600 ${9 + p * 7}px ${font}`;
         g.fillText("z", 222 + p * 22, 44 - p * 34);
       }
@@ -260,6 +264,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       if (acting && (state.current.mood === "watch" || state.current.mood === "think")) { acting = null; setSay(""); }
       if (calm) draw(performance.now());
     };
+    const unwatch = watchTheme(() => { shell = buildShell(font); night = isDark(); if (calm) draw(performance.now()); });
     const hello = setTimeout(() => { if (state.current.mood === "idle") act(greet()); }, calm ? 0 : 1400);
     const unhear = onReact(act);
     if (!calm) frame = requestAnimationFrame(loop);
@@ -273,6 +278,7 @@ export function Bot({ mood, stage, small, glance }: { mood: BotMood; stage: numb
       clearTimeout(quiet);
       sized.disconnect();
       unhear();
+      unwatch();
       removeEventListener("pointermove", onMove);
       removeEventListener("pointerup", onFirst);
       removeEventListener("keydown", onFirst);

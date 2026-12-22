@@ -42,7 +42,7 @@ describe("checking AI output", () => {
     const audience = (text: string, quote: string) =>
       mergeAi(analyzeRequest(text), { points: [point({ field: "audience", quote })], vague: [] }).points.find((p) => p.field === "audience")!;
     expect(audience("We need an online store for shoes.", "shoes").status).toBe("missing");
-    expect(audience("We need an online store for new mothers.", "new mothers")).toMatchObject({ status: "confirmed", source: "ai" });
+    expect(audience("We need an online store for new dads.", "new dads")).toMatchObject({ status: "confirmed", source: "ai" });
   });
   it("drops vague terms that aren't in the request", () => {
     const a = mergeAi(analyzeRequest(TEXT), { points: [], vague: [{ quote: "luxurious", why: "x" }, { quote: "loyalty club", why: "Not defined." }] });
@@ -59,7 +59,15 @@ describe("AI vague terms", () => {
   });
 });
 
+/** Skips the pauses between tries. */
+async function quickly<T>(work: Promise<T>): Promise<T> {
+  await vi.advanceTimersByTimeAsync(11_000);
+  return work;
+}
+
 describe("falling back when AI fails", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
   const rules = analyzeRequest(TEXT);
   it.each([
     ["network error", () => Promise.reject(new TypeError("fetch failed"))],
@@ -70,12 +78,28 @@ describe("falling back when AI fails", () => {
     ["empty reply", () => Promise.resolve(new Response("{}"))],
   ])("returns the rules result after a %s", async (_name, impl) => {
     vi.stubGlobal("fetch", vi.fn(impl));
-    expect(await reviewRequest(TEXT, "test-key")).toEqual(rules);
+    expect(await quickly(reviewRequest(TEXT, "test-key"))).toEqual(rules);
+  });
+  it("starts a second try beside a stalled one, and calls off the loser", async () => {
+    let stalled: AbortSignal | null | undefined;
+    const fetchMock = vi.fn()
+      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_, stop) => { stalled = init.signal; init.signal!.addEventListener("abort", () => stop(new Error("aborted"))); }))
+      .mockResolvedValueOnce(reply({ points: [point({})], vague: [] }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect((await quickly(reviewRequest(TEXT, "test-key"))).engine).toBe("rules+ai");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(stalled!.aborted).toBe(true);
+  });
+  it("doesn't retry a refused key", async () => {
+    const fetchMock = vi.fn(() => Promise.resolve(reply({}, 403)));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await quickly(reviewRequest(TEXT, "test-key"))).toEqual(rules);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
   it("tries once more when Gemini is busy", async () => {
     const fetchMock = vi.fn().mockResolvedValueOnce(reply({}, 503)).mockResolvedValueOnce(reply({ points: [point({})], vague: [] }));
     vi.stubGlobal("fetch", fetchMock);
-    expect((await reviewRequest(TEXT, "test-key")).engine).toBe("rules+ai");
+    expect((await quickly(reviewRequest(TEXT, "test-key"))).engine).toBe("rules+ai");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
   it("makes no AI call without a key", async () => {

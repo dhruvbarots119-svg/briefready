@@ -17,7 +17,9 @@ import { PlanePointer } from "./plane-pointer";
 import { burst, react } from "./signals";
 import { Sky } from "./sky";
 import { isMuted, setMuted, watchMuted } from "./sound";
-import { button, Icon } from "./ui";
+import { isDark, setDark, watchTheme } from "./theme";
+import { packProject, placeProject, SHARE_PREFIX, unpackProject } from "@/lib/share";
+import { button, copyText, Icon } from "./ui";
 import { echo } from "./voice-lines";
 import { Wordmark } from "./wordmark";
 
@@ -25,6 +27,8 @@ type Phase = "idle" | "folding" | "working";
 
 const STAGES = ["Reading the message", "Looking for a date", "Looking for a budget", "Spotting vague words", "Writing your questions"];
 const CLIENT_TIMEOUT = 12_000;
+/** After this the rules result is shown, and AI's findings are added if they arrive later. */
+const PATIENCE = 5000;
 
 async function fetchReview(request: string): Promise<Analysis> {
   try {
@@ -46,6 +50,13 @@ async function fetchReview(request: string): Promise<Analysis> {
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/** Adds AI's late findings, but only if nobody has touched the project since. */
+function addLate(before: Project, late: Analysis) {
+  const now = allProjects().find((p) => p.id === before.id), typing = document.activeElement?.closest("#desk")?.contains(document.activeElement) && document.activeElement.matches("textarea, input");
+  if (!now || typing || now.points !== before.points || now.vague !== before.vague || now.waiting || now.asked || now.questions || now.deliverables) return;
+  patchProject(now.id, { points: late.points, vague: late.vague, engine: late.engine });
+}
+
 /** The open project lives in the address, so refresh and the browser's Back button both work. */
 const watchHash = (fn: () => void) => { addEventListener("hashchange", fn); return () => removeEventListener("hashchange", fn); };
 const openId = () => location.hash.slice(1);
@@ -63,6 +74,8 @@ export function Workspace() {
   const [listening, setListening] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const flagged = useRef(false);
+  /** The project AI is still reading, if it was slow. */
+  const [checking, setChecking] = useState("");
   const projects = useSyncExternalStore(watchProjects, allProjects, noProjects);
   const id = useSyncExternalStore(watchHash, openId, () => "");
   const doc = phase === "idle" ? projects.find((p) => p.id === id) : undefined;
@@ -77,6 +90,18 @@ export function Workspace() {
     return () => clearTimeout(timer);
   }, [text, phase, id]);
 
+  // A link from another device carries a whole project. Keep it here, then open it.
+  useEffect(() => {
+    if (!id.startsWith(SHARE_PREFIX)) return;
+    void unpackProject(id).then((found) => {
+      if (!found) { leaveProject(); setError("That project link is damaged or cut short. Copy it again and open the whole link."); return; }
+      const { project, id: open } = placeProject(found, allProjects(), () => crypto.randomUUID());
+      if (project) saveProject(project);
+      // Replace the long link, so Back doesn't open it twice.
+      location.replace(`#${open}`);
+    });
+  }, [id]);
+
   async function send(request: string, example: boolean) {
     const parsed = requestSchema.safeParse({ request });
     if (!parsed.success) {
@@ -88,7 +113,7 @@ export function Workspace() {
     const calm = calmMotion();
     setError("");
     setText(request);
-    const pending = fetchReview(request);
+    const pending = fetchReview(request), started = performance.now();
     setPhase("folding");
     await wait(calm ? 0 : 500);
     setPhase("working");
@@ -97,10 +122,15 @@ export function Workspace() {
       setStage(i);
       await wait(calm ? 300 : 400);
     }
-    const result = await pending;
+    const early = await Promise.race([pending, wait(Math.max(0, PATIENCE - (performance.now() - started))).then(() => null)]);
+    const result = early ?? analyzeRequest(request);
     // Examples share one slot, so trying a few doesn't fill up the list.
     const project: Project = { ...result, id: example ? "example" : crypto.randomUUID(), title: nameFor(request), updated: Date.now(), example, intro: REPLY_INTRO, waiting: false, rounds: [], whys: {} };
     saveProject(project);
+    if (!early) {
+      setChecking(project.id);
+      void pending.then((late) => { if (late.engine === "rules+ai") addLate(project, late); }).finally(() => setChecking((now) => (now === project.id ? "" : now)));
+    }
     location.hash = project.id;
     setText("");
     setPhase("idle");
@@ -114,6 +144,7 @@ export function Workspace() {
     <div className="flex min-h-svh flex-col">
       <Sky mood={phase === "working" ? "working" : doc ? "done" : "idle"} />
       <PlanePointer />
+      <ThemeButton below={!doc} />
       <MuteButton below={!doc} />
       <header className="px-2 pt-6 sm:px-5"><Wordmark size={doc ? "small" : phase === "working" ? "medium" : "large"} /></header>
 
@@ -142,7 +173,7 @@ export function Workspace() {
       {!doc && <Steps current={phase === "working" ? 1 : 0} />}
       <footer className="px-5 pt-4 pb-6 text-center text-sm text-soft">
         <p className="mx-auto w-fit rounded-xl bg-paper px-3 py-1">
-          {!doc ? "Your message is checked by rules and sent to Google Gemini, so leave out private details. " : doc.engine === "rules+ai" ? "Checked by rules and AI. " : "Checked by rules, not AI. "}{doc && "This is a draft to review, not a contract. "}Projects are saved only in this browser.{" "}
+          {!doc ? "Your message is checked by rules and sent to Google Gemini, so leave out private details. " : doc.engine === "rules+ai" ? "Checked by rules and AI. " : checking === doc.id ? "Checked by rules. AI is still reading it. " : "Checked by rules, not AI. "}{doc && "This is a draft to review, not a contract. "}Projects are saved only in this browser{doc && ", unless you copy a link"}.{" "}
           <a href="https://github.com/dhruvbarots119-svg/briefready" className="font-medium text-ink underline underline-offset-4">Source on GitHub</a>
         </p>
       </footer>
@@ -200,12 +231,13 @@ function Desk({ doc, onReuse }: { doc: Project; onReuse: () => void }) {
 
   return (
     <div id="desk" className="mx-auto mt-5 w-full max-w-[76rem] scroll-mt-3 pb-8">
-      <div className="no-print flex items-center gap-1 rounded-full border border-[#d6d6d6] bg-paper p-1 shadow-[0_8px_20px_-16px_rgb(0_0_0/0.4)]">
+      <div className="no-print flex items-center gap-1 rounded-full border border-line bg-paper p-1 shadow-[0_8px_20px_-16px_rgb(0_0_0/0.4)]">
         <button type="button" onClick={leaveProject} className={`${button.soft} !min-h-10 !px-4`}><Icon name="back" /> Projects</button>
         <input aria-label="Project name" value={doc.title} maxLength={80} onChange={(e) => patch({ title: e.target.value })} onBlur={() => { if (!doc.title.trim()) patch({ title: nameFor(doc.request) }); }}
           className="min-h-10 min-w-0 flex-1 truncate rounded-full bg-transparent px-3 font-medium hover:bg-mist" />
         {doc.example && <span className="shrink-0 rounded-full bg-mark px-2.5 py-0.5 text-sm font-medium">Example</span>}
-        <span className="hidden items-center gap-1.5 px-3 text-[0.9375rem] text-soft md:inline-flex"><Icon name="check" /> Saved on this device</span>
+        <span className="hidden items-center gap-1.5 px-3 text-[0.9375rem] text-soft lg:inline-flex"><Icon name="check" /> Saved on this device</span>
+        <LinkButton doc={doc} />
         <button type="button" onClick={onReuse} className={`${button.text} !min-h-10 shrink-0 px-3 max-sm:hidden`}>Edit message</button>
       </div>
 
@@ -222,6 +254,31 @@ function Desk({ doc, onReuse }: { doc: Project; onReuse: () => void }) {
   );
 }
 
+/** Copies a link that holds the whole project, for carrying on from a phone or another computer. */
+function LinkButton({ doc }: { doc: Project }) {
+  const [state, setState] = useState<"idle" | "done" | "failed">("idle");
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  async function copy() {
+    let ok = false;
+    try { ok = await copyText(`${location.origin}${location.pathname}#${await packProject(doc)}`); } catch { /* An older browser that can't pack it. */ }
+    setState(ok ? "done" : "failed");
+    react(ok ? { face: "love", ms: 1800, say: "Copied!" } : { face: "sad", ms: 1800, say: "Uh oh" });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setState("idle"), 5000);
+  }
+  return (
+    <span className="relative shrink-0">
+      <button type="button" onClick={copy} aria-label="Copy a link to open this project on another device" title="Open this project on another device" className={`${button.text} !min-h-10 px-3 no-underline sm:underline`}>
+        <Icon name={state === "done" ? "check" : "link"} /><span className="max-sm:hidden">Copy link</span>
+      </button>
+      <span role="status" className={state === "idle" ? "sr-only" : "reveal absolute top-full right-0 z-20 mt-2 w-64 rounded-xl bg-ink px-3 py-2 text-[0.9375rem] leading-snug text-paper"}>
+        {state === "done" ? "Link copied. Open it on any device to carry on there. Anyone with the link can read this project." : state === "failed" ? "This browser couldn’t make a link." : ""}
+      </span>
+    </span>
+  );
+}
+
 const when = (time: number) => {
   const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 86_400_000);
   return days < 1 ? "Today" : days === 1 ? "Yesterday" : new Date(time).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
@@ -232,7 +289,7 @@ function Projects({ projects }: { projects: Project[] }) {
   const [removed, setRemoved] = useState<Project | null>(null);
   if (!projects.length && !removed) return null;
   return (
-    <section aria-labelledby="projects-title" className="mx-auto mt-6 max-w-[31rem] rounded-[1.25rem] border border-[#d6d6d6] bg-paper p-2 text-left">
+    <section aria-labelledby="projects-title" className="mx-auto mt-6 max-w-[31rem] rounded-[1.25rem] border border-line bg-paper p-2 text-left">
       <h2 id="projects-title" className="px-3 pt-2 pb-1 font-medium">Your projects</h2>
       <ul>
         {projects.map((p) => {
@@ -260,6 +317,17 @@ function MuteButton({ below }: { below: boolean }) {
     <button type="button" aria-pressed={!muted} aria-label="Sound" title={muted ? "Turn sound on" : "Turn sound off"} onClick={() => setMuted(!muted)}
       className={`press absolute top-3 right-3 z-30 inline-flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-hair max-sm:right-2 max-sm:size-10 ${below ? "max-sm:top-25" : ""}`}>
       <Icon name={muted ? "muted" : "listen"} className="size-5" />
+    </button>
+  );
+}
+
+/** Light or dark. It starts with whatever the device uses. */
+function ThemeButton({ below }: { below: boolean }) {
+  const dark = useSyncExternalStore(watchTheme, isDark, () => false);
+  return (
+    <button type="button" aria-pressed={dark} aria-label="Dark mode" title={dark ? "Use the light theme" : "Use the dark theme"} onClick={() => setDark(!dark)}
+      className={`press absolute top-3 right-16 z-30 inline-flex size-11 items-center justify-center rounded-full bg-mist text-ink hover:bg-hair max-sm:right-auto max-sm:left-2 max-sm:size-10 ${below ? "max-sm:top-25" : ""}`}>
+      <Icon name={dark ? "sun" : "moon"} className="size-5" />
     </button>
   );
 }

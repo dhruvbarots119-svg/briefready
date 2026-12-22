@@ -6,8 +6,23 @@ import { MAX_REQUEST } from "@/lib/schema";
 import { calmMotion } from "./plane";
 import { button, Icon } from "./ui";
 
-interface Recognition { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: (() => void) | null; onend: (() => void) | null }
+interface Recognition { lang: string; interimResults: boolean; continuous: boolean; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error?: string }) => void) | null; onend: (() => void) | null }
 type SpeechWindow = Window & { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+
+/** Every phone and computer has its own dictation, so a browser without it still leaves a way to talk. */
+function deviceDictation() {
+  const ua = navigator.userAgent;
+  if (/iphone|ipad|android/i.test(ua)) return "This browser can’t listen by itself. Tap the microphone on your keyboard to speak instead.";
+  if (/mac/i.test(ua)) return "This browser can’t listen by itself. Choose Edit, then Start Dictation, to speak instead.";
+  if (/windows/i.test(ua)) return "This browser can’t listen by itself. Press Windows + H to speak instead.";
+  return "This browser can’t listen by itself. Please type or paste the message.";
+}
+const TROUBLE: Record<string, string> = {
+  "not-allowed": "The microphone is blocked. Allow it in your browser’s settings for this site, or type the message.",
+  "audio-capture": "I can’t find a microphone. You can type the message instead.",
+  "no-speech": "I didn’t hear anything. Try again, or type the message.",
+  network: "Listening needs an internet connection. You can type the message instead.",
+};
 
 export function Compose({ value, onChange, onSubmit, error, onError, folding, inputRef, onListening }: {
   value: string; onChange: (v: string) => void; onSubmit: (text: string, example: boolean) => void;
@@ -28,11 +43,13 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
   function speak() {
     if (recognition.current) { recognition.current.stop(); return; }
     const w = window as SpeechWindow, Speech = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-    if (!Speech) { onError("This browser can’t listen. Please type or paste the message."); return; }
+    if (!Speech) { onError(deviceDictation()); document.getElementById("request")?.focus(); return; }
     const r = new Speech();
     Object.assign(r, { lang: "en-IN", interimResults: true, continuous: true });
-    r.onresult = (e) => onChange(Array.from(e.results, (x) => x[0].transcript).join(" ").slice(0, MAX_REQUEST));
-    r.onerror = () => onError("I couldn’t hear that. You can type it instead.");
+    // Speech is added after anything already typed.
+    const before = value.trim() ? `${value.trimEnd()} ` : "";
+    r.onresult = (e) => onChange((before + Array.from(e.results, (x) => x[0].transcript).join(" ")).slice(0, MAX_REQUEST));
+    r.onerror = (e) => { if (e.error !== "aborted") onError(TROUBLE[e.error ?? ""] ?? "I couldn’t hear that. You can type it instead."); };
     r.onend = () => { recognition.current = null; setListening(false); };
     recognition.current = r;
     r.start();
@@ -86,7 +103,7 @@ export function Compose({ value, onChange, onSubmit, error, onError, folding, in
             {SAMPLES.map((s) => (
               <li key={s.id}>
                 <button type="button" disabled={folding} onClick={() => onSubmit(s.text, true)}
-                  className="press min-h-11 rounded-full border border-hair bg-white/70 px-4 text-[0.9375rem] font-medium backdrop-blur hover:border-ink hover:bg-mark disabled:opacity-50">
+                  className="press min-h-11 rounded-full border border-hair bg-paper/70 px-4 text-[0.9375rem] font-medium backdrop-blur hover:border-ink hover:bg-mark disabled:opacity-50">
                   {s.title}
                 </button>
               </li>

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { calmMotion, cellFont, drawPlane, fit, letterAt, turn } from "./plane";
+import { isDark } from "./theme";
 import { onBurst } from "./signals";
 import { play } from "./sound";
 
@@ -54,6 +55,7 @@ export function PlanePointer() {
       travelled += moved;
       if (travelled > 26) { travelled = 0; if (speed > 3) trail(); }
 
+      const night = isDark();
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
@@ -65,9 +67,9 @@ export function PlanePointer() {
         b.life -= 0.026;
         if (b.life <= 0) continue;
         ctx.globalAlpha = Math.min(1, b.life * 1.6);
-        ctx.fillStyle = b.gold ? "#ffd257" : "#141414";
+        ctx.fillStyle = b.gold ? "#ffd257" : night ? "#f4f4f4" : "#141414";
         ctx.fillRect(b.x - 3.5, b.y - 3.5, 7, 7);
-        ctx.fillStyle = b.gold ? "#5e4500" : "#ffd257";
+        ctx.fillStyle = b.gold ? "#5e4500" : night ? "#5f5f5f" : "#ffd257";
         ctx.font = `500 6px ${font}`;
         ctx.fillText(b.char, b.x, b.y + 0.5);
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { isDark, watchTheme } from "./theme";
 import { calmMotion, cellFont, fit, letterAt } from "./plane";
 
 const NAME = "BriefReady";
@@ -46,9 +47,10 @@ export function Wordmark({ size }: { size: "large" | "medium" | "small" }) {
     const draw = (t: number) => {
       if (!ctx || !W) return;
       const cols = Math.ceil(W / CW), rows = Math.ceil(H / CH), lap = Math.floor(t / LAP);
+      const night = isDark(), body = night ? "#f4f4f4" : "#0a0a0a";
       const front = calm ? -99 : ((t % LAP) / LAP) * (cols + 70) - 12;
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = "#0a0a0a";
+      ctx.fillStyle = body;
       ctx.fillRect(0, 0, W, H);
       ctx.font = `600 6.5px ${cells}`;
       ctx.textAlign = "center";
@@ -62,7 +64,7 @@ export function Wordmark({ size }: { size: "large" | "medium" | "small" }) {
           ctx.fillRect(x, y, CW + 0.5, CH + 0.5);
           if (chance(i, j, lap) > 0.86) loose.push([x, y, char]);
         }
-        ctx.fillStyle = lit ? "#0a0a0a" : "rgb(255 255 255 / 0.5)";
+        ctx.fillStyle = lit ? "#0a0a0a" : night ? "rgb(0 0 0 / 0.5)" : "rgb(255 255 255 / 0.5)";
         ctx.fillText(char, x + CW / 2, y + CH / 2);
       }
       // Keep only what falls inside the letters.
@@ -72,7 +74,7 @@ export function Wordmark({ size }: { size: "large" | "medium" | "small" }) {
       ctx.globalCompositeOperation = "source-over";
       ctx.font = `700 ${size}px ${family}`;
       ctx.textBaseline = "alphabetic";
-      ctx.strokeStyle = "#0a0a0a";
+      ctx.strokeStyle = body;
       ctx.lineJoin = "round";
       ctx.lineWidth = 1.25;
       ctx.strokeText(NAME, W / 2, H * 0.5 + size * 0.28);
@@ -103,8 +105,9 @@ export function Wordmark({ size }: { size: "large" | "medium" | "small" }) {
       resized.observe(el);
       if (!calm) frame = requestAnimationFrame(loop);
     };
+    const unwatch = watchTheme(() => draw(last));
     document.fonts.load(`700 80px ${family}`).then(start, start);
-    return () => { gone = true; cancelAnimationFrame(frame); resized.disconnect(); };
+    return () => { gone = true; cancelAnimationFrame(frame); resized.disconnect(); unwatch(); };
   }, []);
 
   return (

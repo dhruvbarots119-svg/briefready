@@ -1,5 +1,6 @@
 import { firmness, PEOPLE } from "../engine/detectors";
 import { FIELD, FIELDS } from "../engine/fields";
+import { HINDI_PEOPLE } from "../engine/hindi";
 import { findQuote, splitClauses } from "../engine/text";
 import type { Analysis, FieldId, Point } from "../engine/types";
 import type { AiOutput } from "../schema";
@@ -36,7 +37,7 @@ export function mergeAi(base: Analysis, ai: AiOutput): Analysis {
     if (proven && overlaps(start, item.quote.length, item.field)) return;
 
     // "An online store for shoes" doesn't say who will buy them.
-    if (proven && item.field === "audience" && !PEOPLE.test(item.quote) && !AUDIENCE.test(item.quote)) return;
+    if (proven && item.field === "audience" && !PEOPLE.test(item.quote) && !AUDIENCE.test(item.quote) && !HINDI_PEOPLE.test(item.quote)) return;
 
     let status: Point["status"] = proven ? item.status : "unclear";
     let note = proven ? item.note || "Found by AI and checked against the request." : "Suggested by AI, but no matching wording was found in the request.";

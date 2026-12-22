@@ -38,7 +38,7 @@ const KINDS: [string, RegExp][] = [
   ["Landing page", /\blanding page\b/i],
   ["Booking system", /\b(?:booking|appointment|reservation) (?:system|site|website|app|platform)\b/i],
   ["Web app", /\bweb ?(?:app|application|portal)\b/i],
-  ["Website", /\b(?:web ?site|web(?:iste|stie|siet)|wesbite|web page|(?:ordering|portfolio|company|business|new|modern|simple|an?|our|my) site|site(?= (?:for|where|that|to)\b))\b/i],
+  ["Website", /\b(?:web ?site|web(?:iste|stie|siet)|wesbite|web ?page|portfolio(?= for\b)|(?:ordering|portfolio|company|business|new|modern|simple|an?|our|my) site|site(?= (?:for|where|that|to)\b))\b/i],
 ];
 
 const EITHER = /\b(?:a )?(?:mobile app|web ?app|website|site|app)\b.{0,12}\bor\b.{0,16}\b(?:website|web|site|app|mobile)\b/i;
@@ -76,6 +76,8 @@ export function detectProject(clauses: Clause[]): Hit[] {
     }
     if (!hits.some((h) => h.field === "project")) {
       const m = /\b(?:an? |the )?(?:\w+ )?(?:app|platform|system|software|tool|portal)\b/i.exec(c.text);
+      const online = /\b(?:online|web) presence\b|\bon(?:to)? the internet\b/i.exec(c.text);
+      if (!m && online && c.intent) hits.push({ field: "project", kind: "generic", label: "Project type", status: "unclear", detail: "", start: c.start + online.index, quote: online[0], note: "Wants to be online, but doesn't say what should be built." });
       if (m && c.intent) hits.push({ field: "project", kind: "generic", label: "Project type", status: "unclear", detail: "", start: c.start + m.index, quote: m[0], note: "Doesn't say whether this runs on the web, on phones or both." });
     }
   }
@@ -92,7 +94,8 @@ const FEATURES: { name: string; re: RegExp; loose?: boolean }[] = [
   { name: "Online ordering", re: /\b(?:(?:place|take|accept|receive|get|manage) )?(?:online )?(?:pre-?)?order(?:s|ing)?\b(?! (?:to|that|of)\b)/i },
   { name: "Online selling", re: /\b(?:sell\w*\b(?=[^.]{0,50}\b(?:online|website|site|app)\b)|shopping cart|add to cart|checkout|buy\b(?=[^.]{0,30}\bonline\b)|online (?:store|shop)|e-?commerce)/i },
   { name: "Online selling", re: /\bsell(?:ing|s)?\b/i, loose: true },
-  { name: "Online booking", re: /\b(?:(?<!\b(?:a|the|my|our|this) )book(?:ings?)?(?! (?:shop|store|club|cover|keeping))|appointments?|reservations?|reserve)\b/i },
+  { name: "Online booking", re: /\b(?:(?<!\b(?:a|the|my|our|this) )book(?:ings?)?(?! (?:shop|store|club|cover|keeping))|appointments?|reservations?|reserve|(?:grab|pick|choose|secure) a (?:slot|time|seat|table|room))\b/i },
+  { name: "Online donations", re: /\b(?:donat(?:e|ions?)|chip in)\b/i },
   { name: "User login", re: /\b(?:log ?-?in|sign ?-?(?:in|up)|user accounts?|(?:customer|member|client) (?:login|accounts?|area|portal)|register an account)\b/i },
   { name: "Contact or enquiry form", re: /\b(?:contact|enquiry|inquiry|quote|lead|feedback) forms?\b/i },
   { name: "Photo gallery", re: /\bgaller(?:y|ies)\b/i },
@@ -176,8 +179,8 @@ export function detectPages(request: string, clauses: Clause[]): Hit[] {
     }
   }
   for (const c of clauses) {
-    const loose = /\b(?:(?:a few|some|several|a couple of|multiple|many|around|about|roughly|approximately|up to|at least|at most|no more than|maximum(?: of)?) (?:\w+ )?|\d+\s*(?:-|–|to|or)\s*\d+ )pages?\b/i.exec(c.text);
-    const count = new RegExp(`\\b${NUM}[- ](?:\\w+ )?pages?\\b`, "i").exec(c.text);
+    const loose = /\b(?:(?:a few|some|several|a couple of|multiple|many|around|about|roughly|approximately|up to|at least|at most|no more than|maximum(?: of)?) (?:\w+ )?|\d+\s*(?:-|–|to|or)\s*\d+ )(?:pages?|screens)\b/i.exec(c.text);
+    const count = new RegExp(`\\b${NUM}[- ](?:\\w+ )?(?:pages?|screens)\\b`, "i").exec(c.text);
     if (loose) hits.push(make("unclear", c.start + loose.index, loose[0], "", "No exact page count or list of page names."));
     else if (count && !/\blanding\b/i.test(count[0])) {
       const f = firmness(c, count.index);
@@ -260,13 +263,15 @@ export function detectDeadline(clauses: Clause[]): Hit[] {
 /* ----------------------------------------------------------------- budget */
 
 const CUR = "(?:₹|rs\\.?|inr|\\$|usd|£|gbp|€|eur)";
-const UNIT = "(?:\\s*(?:k|lakhs?|lacs?|crores?|cr|thousand|million)\\b)?";
+const UNIT = "(?:\\s*(?:k|lakhs?|lacs?|crores?|cr|thousand|grand|million)\\b)?";
 const FIG = "\\d[\\d,]*(?:\\.\\d+)?";
 const MONEY = new RegExp(
-  `(?<![a-z\\d])${CUR}\\s*${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${CUR}?\\s*${FIG}${UNIT})?|\\b${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${FIG}${UNIT})?\\s*(?:rupees|rs|inr|dollars|usd|pounds|euros)\\b|\\b${FIG}\\s*(?:lakhs?|lacs?|hazaa?r|hajaa?r)\\b`, "i");
-const BUDGET_CUE = /\b(?:budget|spend|pay you|can pay|pay up ?to|willing to pay|afford|for the (?:whole |entire )?(?:project|website|site|app|work|job)|set aside|invest|maximum|quote|project cost)\b/i;
+  `(?<![a-z\\d])${CUR}\\s*${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${CUR}?\\s*${FIG}${UNIT})?|\\b${FIG}${UNIT}(?:\\s*(?:-|–|to)\\s*${FIG}${UNIT})?\\s*(?:rupees|rupaye|rupay|rupaiya|rs|inr|dollars|usd|pounds|euros)\\b|\\b${FIG}\\s*(?:lakhs?|lacs?|hazaa?r|hajaa?r|grand)\\b`, "i");
+const BUDGET_CUE = /\b(?:budget|spend|pay you|can pay|pay up ?to|willing to pay|afford|for the (?:whole |entire )?(?:project|website|site|app|work|job)|set aside|invest|maximum|quote|project cost|total cost|ceiling|go up ?to|stretch to|to play with|to work with)\b/i;
 const PRICE_CUE = /\b(?:each|per|every|starting (?:at|from)|starts? (?:at|from)|priced?|prices|sells?|selling|sold|minimum order|orders? (?:above|over|below|under)|revenue|turnover)\b/i;
-const CHEAP = /\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?: price[ds]?| cost| rate)?|low budget|tight budget|small budget|limited budget|best price|budget (?:is |'s )?(?:low|tight|small|limited|kam)|kam budget|sasta|saste|sasti)\b/i;
+const CHEAP = /\b(?:cheap(?:ly)?|affordable|inexpensive|low[- ]cost|budget[- ]friendly|reasonabl[ey](?: price[ds]?| cost| rate)?|low budget|tight budget|small budget|limited budget|best price|budget (?:is |'s )?(?:low|tight|small|limited|kam)|kam budget|sasta|saste|sasti|(?:funds?|money) (?:is|are) (?:tight|limited|low)|tight on (?:money|funds)|shoestring)\b/i;
+/** "Should not exceed 50,000" is a firm limit, not a negative. */
+const LIMIT = /\bnot (?:exceed|cross|more than|go (?:over|above|beyond))\b/i;
 
 export function detectBudget(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
@@ -282,12 +287,12 @@ export function detectBudget(clauses: Clause[]): Hit[] {
       const at = { start: c.start + from, quote: c.text.slice(from, m.index + m[0].length).trim() };
       if (!cue) hits.push({ ...base, kind: m[0], status: "unclear", detail: "", ...at, note: "An amount is given, but the request doesn't say it is the project budget." });
       else if (approx || c.hedged) hits.push({ ...base, kind: m[0], status: "unclear", detail: "", ...at, note: "An approximate figure, not an agreed limit." });
-      else if (price || c.current || negationAt(c, m.index)) hits.push({ ...base, kind: m[0], status: "unclear", detail: "", ...at, note: "It isn't clear whether this figure covers the whole project." });
+      else if (price || c.current || (negationAt(c, m.index) && !LIMIT.test(c.text))) hits.push({ ...base, kind: m[0], status: "unclear", detail: "", ...at, note: "It isn't clear whether this figure covers the whole project." });
       else hits.push({ ...base, kind: m[0].replace(/\s/g, "").toLowerCase(), status: "confirmed", detail: m[0].trim(), ...at, note: "An amount is stated for the project." });
       continue;
     }
     const bare = /\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,20}?\b\d[\d,]{2,}k?\b|\b(?:budget|can pay|pay up ?to|willing to pay|spend)\b[^.]{0,12}?\b\d+k\b/i.exec(c.text);
-    const open = /\b(?:budget|price|pricing|cost|rate|fees?)s? (?:is |are )?(?:negotiable|flexible|open|tbd|not fixed)\b/i.exec(c.text);
+    const open = /\b(?:budget|price|pricing|cost|rate|fees?)s? (?:is |are )?(?:negotiable|flexible|open|tbd|not fixed)\b|\b(?:money|budget|cost) (?:is no object|(?:isn't|is not|is no) (?:an? )?(?:issue|problem|concern))\b/i.exec(c.text);
     const cheap = CHEAP.exec(c.text);
     const word = /\b(?:(?:do not|don['’]t) have (?:a |any )?|no )?(?:fixed )?budget\b/i.exec(c.text);
     if (bare) hits.push({ ...base, kind: "bare", status: "unclear", detail: "", start: c.start + bare.index, quote: bare[0], note: "A number with no currency." });
@@ -300,7 +305,7 @@ export function detectBudget(clauses: Clause[]): Hit[] {
 
 /* --------------------------------------------------------------- payments */
 
-const METHOD = /\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|google pay|gpay|cash on delivery|cod|credit cards?|debit cards?|pay(?:ing)? by card|card payments?|net ?banking|cashfree|instamojo)\b/i;
+const METHOD = /\b(?:upi|razorpay|stripe|paypal|paytm|phonepe|google pay|gpay|cash on delivery|cod|credit cards?|debit cards?|pay(?:ing)? (?:by|with) (?:(?:their|a|my) )?cards?|card payments?|net ?banking|cashfree|instamojo)\b/i;
 const PAY = /\b(?:online payments?|payment gateway|accept payments?|take payments?|payments?(?! (?:terms|schedule|to you))|pay(?!\s+(?:you\b|up ?to\b|around\b|about\b|rs\b|inr\b|[\d₹$]|for (?:this|the (?:website|site|project|work|app))\b))|paid online|deposits?)\b/i;
 
 /** "No payments needed", but not "no payments yet", which is only true for now. */
@@ -360,7 +365,7 @@ export function detectIntegrations(clauses: Clause[]): Hit[] {
 
 /* ---------------------------------------------------------------- content */
 
-const TEXT_WORD = "(?:content|text|copy|words|descriptions?|write-?ups?|articles)";
+const TEXT_WORD = "(?:content|text|copy|words|wording|descriptions?|write-?ups?|articles)";
 const MEDIA_WORD = "(?:photos?|photographs?|images?|pictures?|pics|logo|videos?|branding)";
 const SUPPLY = new RegExp(`\\b(?:i|we|you|my \\w+|our (?:\\w+ )?\\w+|[a-z]+)(?:'ll| will| can| shall| must| should| to| would)? (?:also )?(?:provide|supply|send|write|share|give|handle|prepare|create|take)\\b[^.]{0,40}?\\b(?:${TEXT_WORD}|${MEDIA_WORD})\\b(?:,? (?:and |& )?(?:the |all )?(?:${TEXT_WORD}|${MEDIA_WORD})\\b)*`, "i");
 const PASSIVE = new RegExp(`\\b(?:${TEXT_WORD}|${MEDIA_WORD})(?:,? (?:and |& )?(?:${TEXT_WORD}|${MEDIA_WORD}))* (?:will be|to be|should be|is) (?:written|provided|supplied|sent|handled|prepared|created|taken) by (?:(?:my|our|the) )?\\w+`, "i");
@@ -403,7 +408,7 @@ export function detectDesign(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
   const base = { field: "design" as const, label: "Design references" };
   for (const c of clauses) {
-    const like = /\b(?:similar to|inspired by|looks? like|in the style of|just like|something like|like(?= (?:https?:|www\.|[a-z0-9-]+\.(?:com|in|org|net|io|co)\b))|reference(?: site)?s?|we like|i like|we love|i love)\b/i.exec(c.text);
+    const like = /\b(?:similar to|inspired by|looks? like|in the style of|along the lines of|just like|something like|like(?= (?:https?:|www\.|[a-z0-9-]+\.(?:com|in|org|net|io|co)\b))|reference(?: site)?s?|we like|i like|we love|i love)\b/i.exec(c.text);
     const url = URL_RE.exec(c.text);
     const asset = /\b(?:figma(?: file| design)?|wireframes?|mock-?ups?|brand (?:guidelines?|guide|book|colou?rs?)|style guide|#[0-9a-f]{6}\b)/i.exec(c.text);
     if (asset) {
@@ -415,7 +420,7 @@ export function detectDesign(clauses: Clause[]): Hit[] {
       const end = Math.max(like.index + like[0].length, url.index + url[0].length);
       const firm = !c.hedged && !negationAt(c, from);
       hits.push({ ...base, kind: "url", status: firm ? "confirmed" : "unclear", detail: firm ? url[0] : "", start: c.start + from, quote: c.text.slice(from, end), note: firm ? "A specific site is given as a reference." : HEDGED_NOTE });
-    } else if (like && /^(?:similar|inspired|looks?|in the style|just|something)/i.test(like[0])) {
+    } else if (like && /^(?:similar|inspired|looks?|in the style|along|just|something)/i.test(like[0])) {
       hits.push({ ...base, kind: "like", status: "unclear", detail: "", ...phraseFrom(c, like.index, like[0].length, 4), note: "Names an example but not what to take from it." });
     }
   }
@@ -432,10 +437,10 @@ export function detectHosting(clauses: Clause[]): Hit[] {
   const hits: Hit[] = [];
   const base = { field: "hosting" as const };
   for (const c of clauses) {
-    const words = [...c.text.matchAll(/\b(domain(?: name)?|hosting|host(?:ed)?(?= on)|server)\b/gi)];
+    const words = [...c.text.matchAll(/\b(domain(?: name)?|web address|hosting|host(?:ed)?(?= on)|server)\b/gi)];
     if (!words.length) continue;
-    const domain = words.some((w) => /domain/i.test(w[0]));
-    const host = words.some((w) => !/domain/i.test(w[0]));
+    const domain = words.some((w) => /domain|address/i.test(w[0]));
+    const host = words.some((w) => !/domain|address/i.test(w[0]));
     const label = domain && host ? "Hosting and domain" : domain ? "Domain" : "Hosting";
     const owns = /\b(?:(?:i|we) )?(?:already )?(?:have|own|bought|purchased|registered|paid for)\b|\bhosted on \w+/i.exec(c.text);
     const buys = /\b(?:you|please)\b[^.]{0,20}\b(?:arrange|buy|set up|handle|include|provide)\b/i.exec(c.text);
@@ -464,11 +469,11 @@ export function detectDone(clauses: Clause[]): Hit[] {
 
 export function detectDecider(clauses: Clause[]): Hit[] {
   for (const c of clauses) {
-    const m = /\b(?:(?:i|we|[\w.]+(?: \w+)?)(?:'ll| will| can| would)? (?:be )?(?:approves?|approving|signs? off|signing off|decides?|make the final (?:call|decision)|(?:have|has|give|gives) (?:the )?final (?:say|approval|word)))|(?:approval|sign-?off|final (?:say|decision|approval)|decision[- ]maker|point of contact)\b/i.exec(c.text);
+    const m = /\b(?:(?:i|we|[\w.]+(?: \w+)?)(?:'ll| will| can| would)? (?:be )?(?:approves?|approving|signs? off|signing off|decides?|make the final (?:call|decision)|(?:have|has|give|gives) (?:the )?(?:final|last) (?:say|approval|word)))|run (?:it|everything|this|that) (?:past|by) \w+|(?:approval|sign-?off|final (?:say|decision|approval)|decision[- ]maker|point of contact)\b/i.exec(c.text);
     if (!m) continue;
     const p = /^(?:approval|sign|final|decision|point)/i.test(m[0]) ? clausePhrase(c) : phraseFrom(c, m.index, m[0].length, 4);
     const group = /\b(?:we|team|everyone|board|committee|management|partners?|both|family|directors)\b/i.test(c.text);
-    const person = /\b(?:i|i'll|me|myself|my|our|mr|mrs|ms|dr|is|owner|manager|founder)\b/i.test(c.text) || /\b[A-Z][a-z]+ (?:will|can|has|gives)\b/.test(c.text);
+    const person = /\b(?:i|i'll|me|myself|my|our|mr|mrs|ms|dr|is|owner|manager|founder)\b/i.test(c.text) || /\b[A-Z][a-z]+ (?:will|can|has|gives)\b|\b(?:past|by) (?:[A-Z][a-z]+)\b/.test(c.text);
     const ownApproval = /\b(?:i|I|[A-Z][a-z]+|owner|manager|founder)\b/.test(c.text);
     const firm = !c.hedged && !group && person && ownApproval && !negationAt(c, m.index);
     return [{ field: "decider", kind: "decider", label: "Decision-maker", status: firm ? "confirmed" : "unclear", detail: firm ? p.quote : "", ...p, note: firm ? "One person is named as the approver." : group ? "A group, not one named person." : "Doesn't name who gives final approval." }];
@@ -478,7 +483,7 @@ export function detectDecider(clauses: Clause[]): Hit[] {
 
 export function detectGoal(clauses: Clause[]): Hit[] {
   for (const c of clauses) {
-    const m = /\b(?:(?:goal|aim|purpose|objective|idea) (?:is|here is)(?: to)?|so that|so (?=(?:we|customers|people|clients|patients|they|our)\b)|(?:want|need|like|trying|hoping|help us|helps us) ?(?:us )?(?:to )?(?=(?:get more|increase|grow|reduce|stop|attract|bring in|save|cut|double|boost|reach)\b)|(?:get more|increase|grow|reduce|attract|bring in|boost) (?=\w))/i.exec(c.text);
+    const m = /\b(?:(?:goal|aim|purpose|objective|idea|point) (?:is|here is)(?: to)?|so that|so (?=(?:we|customers|people|clients|patients|they|our)\b)|(?:want|need|like|trying|hoping|help us|helps us) ?(?:us )?(?:to )?(?=(?:get more|increase|grow|reduce|stop|attract|bring in|save|cut|double|boost|reach)\b)|(?:get more|increase|grow|reduce|attract|bring in|boost) (?=\w))/i.exec(c.text);
     if (!m) continue;
     const p = clausePhrase(c, m.index);
     if (/^so (?!that)/i.test(p.quote)) { p.quote = p.quote.slice(3); p.start += 3; }
@@ -490,7 +495,9 @@ export function detectGoal(clauses: Clause[]): Hit[] {
 }
 
 /** Words for the people who will use it. AI must quote one before it can name an audience. */
-export const PEOPLE = /\b(?:(?:our|my|the|new|existing|local|regular) ){0,2}(?:customers?|clients?|patients?|students?|parents?|tenants?|guests?|diners?|visitors?|members?|volunteers?|donors?|patrons?|buyers?|shoppers?|(?:sales|support|office|front[- ]desk) (?:team|staff)|staff|employees|doctors?|teachers?)\b/i;
+export const PEOPLE = /\b(?:(?:our|my|the|new|existing|local|regular) ){0,2}(?:customers?|clients?|patients?|students?|parents?|tenants?|guests?|diners?|visitors?|members?|volunteers?|donors?|patrons?|buyers?|shoppers?|(?:sales|support|office|front[- ]desk) (?:team|staff)|staff|employees|doctors?|teachers?|farmers?(?! market)|travell?ers?|tourists?|subscribers?|residents?|devotees|homemakers|job ?seekers|shopkeepers?|grahak(?:on)?|(?:(?:college|school|young|working|busy|small|elderly) )*(?:kids|children|women|men|mothers|couples|professionals|adults|housewives)(?=\s*(?:$|[.,;!?)]|(?:who|to|can|could|should|mostly|mainly|will|aged|between|and (?:young|their)|find|see)\b)))\b/i;
+/** Naming the audience outright counts, even in a sentence that asks for nothing. */
+const FOR_WHOM = /\b(?:audience|aimed at|meant for|made for|targeting|targeted at|it(?:'s| is) for)\b/i;
 
 export function detectAudience(clauses: Clause[]): Hit[] {
   let fallback: Hit | undefined;
@@ -498,12 +505,13 @@ export function detectAudience(clauses: Clause[]): Hit[] {
     const m = PEOPLE.exec(c.text);
     const base = { field: "audience" as const, kind: "audience", label: "Audience" };
     if (m) {
-      const f = firmness(c, m.index);
+      const named = FOR_WHOM.test(c.text) && !c.hedged && !negationAt(c, m.index);
+      const f: ReturnType<typeof firmness> = named ? { status: "confirmed", note: "" } : firmness(c, m.index);
       const hit: Hit = { ...base, status: f.status === "confirmed" && !f.excluded ? "confirmed" : "unclear", detail: m[0], start: c.start + m.index, quote: m[0], note: f.excluded ? NEGATED_NOTE : f.note };
       if (hit.status === "confirmed") return [{ ...hit, note: "The request says who will use it." }];
       fallback ??= { ...hit, detail: "" };
     } else if (!fallback) {
-      const any = /\b(?:everyone|everybody|anyone|all ages|people|users)\b/i.exec(c.text);
+      const any = /\b(?:everyone|everybody|anyone|all ages|people|users|folks|the public|log(?=\b[^.]*\b(?:kar|ko|sake|saken|sakein|apne|chahiye)\b))\b/i.exec(c.text);
       if (any) fallback = { ...base, status: "unclear", detail: "", start: c.start + any.index, quote: any[0], note: "Too broad to design for. It names no main group." };
     }
   }

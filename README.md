@@ -34,14 +34,17 @@ BriefReady lists them. It shows what the client settled, what they half said and
 
 - **Plain words first.** "They want a website. They hinted at the deadline (“asap”) and the budget (“budget is low”), but didn’t pin them down. They didn’t mention…" No jargon to learn.
 - **Ready-to-quote checklist.** Seven cards: when, how much, what, what goes in it, who provides what, who signs off, what it looks like. A ring shows how close you are to giving a price.
-- **A finished reply.** The questions come wrapped in a short message, ready to paste. It can be read aloud, and you can dictate the client's message in browsers that support it.
+- **A finished reply.** The questions come wrapped in a short message, ready to paste. It can be read aloud, and you can dictate the client's message in browsers that support it. Where a browser can't, the app points to the device's own dictation.
 - **Paste the reply, get the brief.** Answers can be numbered, one per line or ordinary sentences. An answer such as "not sure yet" or "around ₹50,000" stays Unclear, and anything that can't be placed is shown to you. One click undoes it.
 - **Follow-ups that shrink.** Each round asks only what is still open.
 - **Always a next step.** The robot says what is missing and what to do now: send, wait, follow up or share the brief.
 - **Saved projects.** Clients can take days to reply, so each project is saved in the browser and survives a refresh. Deleting one can be undone.
+- **Carry on from another device.** **Copy link** packs the whole project into a link. Open it on a phone or another computer to continue there. The project sits after the `#`, which browsers never send to a server. Anyone with the link can read it.
+- **Dark mode.** It follows the device, and one button switches it. PDFs always print light.
 - **Original beside the review.** Cited phrases are highlighted in the request, and each links to its point and back.
 - **Confirmed, Unclear and Missing points.** Confirmed and Unclear points found by the rules cite the exact words from the request.
 - **Vague terms.** Words such as "modern", "clean", "ASAP", "cheap", slang such as "sexy" (even misspelt) and common Hinglish such as "jaldi" are flagged, each with the reason it is vague.
+- **Basic Hindi.** In Hindi script, the project type, budget, date, audience, payments and common features are read, and vague words flagged. Questions and labels stay in English.
 - **Open decisions.** Pages, features, content owner, deadline, budget, design references, hosting and domain, payments, definition of done, decision-maker and third-party systems, plus project type, goal and audience.
 - **Draft brief and deliverables checklist.** Built from confirmed points only. Everything else reads "To be confirmed". Copy it, send it on WhatsApp or save it as a PDF.
 - **5 to 8 client questions.** Deadline, scope and budget come first. Style comes last.
@@ -58,7 +61,7 @@ flowchart TD
     B --> C[Rules engine<br/>clauses, vague terms, detectors]
     C --> D{GEMINI_API_KEY set?}
     D -- No --> H[Points with exact quotes]
-    D -- Yes --> E[Gemini, 4.5 second limit]
+    D -- Yes --> E[Gemini, backup call if it stalls]
     E -- Error, slow or wrong shape --> H
     E -- Valid reply --> F{Is each quote in the<br/>request word for word?}
     F -- Yes --> H
@@ -73,6 +76,8 @@ flowchart TD
 **The rules engine always runs.** It splits the request into clauses and keeps character positions, so each quote is a real slice of the original text. Each clause is checked for tentative wording ("maybe", "ideally"), negatives ("we don't need") and descriptions of how things work today.
 
 **Gemini is optional.** It can add points the rules missed. It can't overrule the rules, and it can't confirm a deadline or a budget. The brief uses the client's quoted words, never the AI's paraphrase.
+
+**A slow Gemini doesn't hold anyone up.** If a call stalls for 1.8 seconds, a second starts beside it and the first good answer wins. After 5 seconds the page shows the rules result. If Gemini answers later, its findings are added, unless the project has been edited by then.
 
 **The app keeps working when things fail.** If the API is down, slow or rate limited, the same rules engine runs in the browser.
 
@@ -131,7 +136,7 @@ npm test
 npm run build
 ```
 
-The tests cover vague-term detection, word-for-word quotes, missing fields, dates and budgets, tentative and negative wording, the confirmed-only brief, question order and count, the AI quote check, fallback for six kinds of AI failure, input validation, the rate limit, sorting client replies and loading saved projects. AI tests use a stand-in for Gemini and make no network calls.
+The tests cover vague-term detection, word-for-word quotes, missing fields, dates and budgets, tentative and negative wording, the confirmed-only brief, question order and count, the AI quote check, fallback for six kinds of AI failure, the backup AI call, unusual wording, Hindi script, project links, input validation, the rate limit, sorting client replies and loading saved projects. AI tests use a stand-in for Gemini and make no network calls.
 
 ## Project layout
 

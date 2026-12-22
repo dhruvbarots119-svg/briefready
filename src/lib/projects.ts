@@ -39,7 +39,7 @@ export const removeProject = (id: string) => commit(allProjects().filter((x) => 
 
 /** A short name taken from the client's own first words. */
 export function nameFor(request: string): string {
-  const line = request.trim().replace(/^(?:hi+|hello|hey|dear)\b[^.!,\n]*[.!,\n]\s*/i, "").split(/[.!?\n]/)[0].trim() || request.trim();
+  const line = request.trim().replace(/^(?:hi+|hello|hey|dear)\b[^.!,\n]*[.!,\n]\s*/i, "").split(/[.!?।\n]/)[0].trim() || request.trim();
   const short = line.length > 44 ? `${line.slice(0, 44).replace(/\s+\S*$/, "")}…` : line;
   return short.charAt(0).toUpperCase() + short.slice(1);
 }

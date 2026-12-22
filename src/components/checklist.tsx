@@ -117,7 +117,7 @@ export function Checklist({ doc, patch, open, onOpen, onActive, onQuote }: Share
           const points = doc.points.filter((p) => g.fields.includes(p.field)).sort((a, b) => rank(a) - rank(b));
           const left = points.filter((p) => p.status !== "confirmed").length;
           return (
-            <article key={g.id} aria-labelledby={`g-${g.id}`} className={`rounded-[1.25rem] border p-4 transition-colors sm:px-5 ${left ? "border-[#d6d6d6] bg-paper shadow-[0_14px_30px_-26px_rgb(0_0_0/0.5)]" : "border-hair bg-mist/70"}`}>
+            <article key={g.id} aria-labelledby={`g-${g.id}`} className={`rounded-[1.25rem] border p-4 transition-colors sm:px-5 ${left ? "border-line bg-paper shadow-[0_14px_30px_-26px_rgb(0_0_0/0.5)]" : "border-hair bg-mist/70"}`}>
               <header className="flex items-start justify-between gap-3">
                 <h3 id={`g-${g.id}`} className="text-[1.125rem] leading-snug font-medium tracking-[-0.01em]">{g.title}</h3>
                 {left

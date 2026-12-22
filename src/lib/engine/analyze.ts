@@ -1,4 +1,5 @@
 import * as d from "./detectors";
+import { detectHindi } from "./hindi";
 import { FIELDS } from "./fields";
 import { findQuote, normalise, splitClauses } from "./text";
 import type { Analysis, Point } from "./types";
@@ -124,6 +125,7 @@ export function analyzeRequest(request: string): Analysis {
     ...d.detectBudget(clauses),
     ...d.detectDone(clauses),
     ...d.detectDecider(clauses),
+    ...detectHindi(text),
   ]);
   return { request, points: buildPoints(request, hits), vague: findVagueTerms(request), engine: "rules" };
 }

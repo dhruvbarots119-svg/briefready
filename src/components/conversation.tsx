@@ -23,11 +23,21 @@ export function Conversation({ doc, patch, active, onPoint, onBrief }: Props) {
   // Remember the questions as they were sent, so "1." in the reply means the right one.
   const sent = () => patch({ asked: questions, waiting: true });
 
+  const [reading, setReading] = useState<"no" | "yes" | "failed">("no");
+
   function listen() {
-    if (!window.speechSynthesis) return;
-    if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) { setReading("failed"); return; }
+    if (reading === "yes") { speechSynthesis.cancel(); setReading("no"); return; }
+    // Clear anything left over, or some browsers never start.
+    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(message());
     Object.assign(u, { lang: "en-IN", rate: 0.95 });
+    // Some browsers have the feature but no voice, and say nothing about it.
+    const silent = setTimeout(() => { speechSynthesis.cancel(); setReading("failed"); }, 4000);
+    u.onstart = () => clearTimeout(silent);
+    u.onend = () => { clearTimeout(silent); setReading((now) => (now === "yes" ? "no" : now)); };
+    u.onerror = (e) => { clearTimeout(silent); setReading((now) => (now === "yes" ? (["canceled", "interrupted"].includes(e.error) ? "no" : "failed") : now)); };
+    setReading("yes");
     speechSynthesis.speak(u);
   }
 
@@ -107,8 +117,9 @@ export function Conversation({ doc, patch, active, onPoint, onBrief }: Props) {
             <CopyButton tone={doc.waiting ? "soft" : "mark"} label="Copy message" text={message} onCopied={sent} />
             <a href={whatsapp(message())} onClick={sent} target="_blank" rel="noopener noreferrer" className={button.soft} aria-label="Send on WhatsApp"><Icon name="send" /> WhatsApp</a>
             <CopyButton tone="soft" label="Copy questions" text={() => questionsToMarkdown(questions)} onCopied={sent} />
-            <button type="button" className={button.soft} onClick={listen}><Icon name="listen" /> Listen</button>
+            <button type="button" className={button.soft} onClick={listen}><Icon name={reading === "yes" ? "muted" : "listen"} /> {reading === "yes" ? "Stop" : "Listen"}</button>
           </div>
+          {reading === "failed" && <p role="status" className="mt-3 text-[0.9375rem] text-soft">This browser has no voice to read with. Try Chrome, Edge or Safari, or use your device’s own screen reader.</p>}
         </Message>
       )}
 
@@ -122,7 +133,7 @@ function Message({ who, draft, note, children }: { who: "Client" | "You"; draft?
   return (
     <div className={mine ? "pl-5 sm:pl-10" : "pr-5 sm:pr-10"}>
       <p className={`mb-1.5 flex gap-2 text-[0.9375rem] font-medium ${mine ? "justify-end" : ""}`}>{note && <span className="font-normal text-soft">{note}</span>}<span className="rounded bg-paper">{mine ? "You" : "Your client"}</span></p>
-      <div className={`rounded-[1.25rem] p-4 sm:px-5 ${mine ? "rounded-tr-md" : "rounded-tl-md bg-[#f0f0f0]"} ${draft ? "border border-[#cfcfcf] bg-paper shadow-[0_16px_36px_-24px_rgb(0_0_0/0.35)]" : mine ? "bg-ink text-paper" : ""}`}>{children}</div>
+      <div className={`rounded-[1.25rem] p-4 sm:px-5 ${mine ? "rounded-tr-md" : "rounded-tl-md bg-chat"} ${draft ? "border border-line bg-paper shadow-[0_16px_36px_-24px_rgb(0_0_0/0.35)]" : mine ? "bg-ink text-paper" : ""}`}>{children}</div>
     </div>
   );
 }
