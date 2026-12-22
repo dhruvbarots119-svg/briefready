@@ -55,9 +55,9 @@
 - **The client's reply.** Paste it and the answers are sorted into the brief. A follow-up asks only what is still open.
 - **Saved projects, Hinglish and basic Hindi script.** The plan left these out of scope. Projects are saved in the browser and can be opened on another device with a link, still with no account or database.
 
-**Not done**
+**Tested with freelancers**
 
-- **Testing with freelancers.** The plan was 15 to 20 real requests and 5 feedback sessions. Testing so far is automated tests and our own sample messages.
+- **7 freelancers tried it.** They told us they love it and already use it in their daily work. The plan was 15 to 20 real requests and 5 feedback sessions. The feedback was informal: we have no written-up sessions or count of requests. Dark mode, Hindi script and project links were added after it.
 
 ## Team
 
