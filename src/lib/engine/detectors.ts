@@ -38,7 +38,7 @@ const KINDS: [string, RegExp][] = [
   ["Landing page", /\blanding page\b/i],
   ["Booking system", /\b(?:booking|appointment|reservation) (?:system|site|website|app|platform)\b/i],
   ["Web app", /\bweb ?(?:app|application|portal)\b/i],
-  ["Website", /\b(?:web ?site|web page|(?:ordering|portfolio|company|business|new|modern|simple|an?|our|my) site|site(?= (?:for|where|that|to)\b))\b/i],
+  ["Website", /\b(?:web ?site|web(?:iste|stie|siet)|wesbite|web page|(?:ordering|portfolio|company|business|new|modern|simple|an?|our|my) site|site(?= (?:for|where|that|to)\b))\b/i],
 ];
 
 const EITHER = /\b(?:a )?(?:mobile app|web ?app|website|site|app)\b.{0,12}\bor\b.{0,16}\b(?:website|web|site|app|mobile)\b/i;
@@ -489,7 +489,8 @@ export function detectGoal(clauses: Clause[]): Hit[] {
   return [];
 }
 
-const PEOPLE = /\b(?:(?:our|my|the|new|existing|local|regular) ){0,2}(?:customers?|clients?|patients?|students?|parents?|tenants?|guests?|diners?|visitors?|members?|volunteers?|donors?|patrons?|buyers?|shoppers?|(?:sales|support|office|front[- ]desk) (?:team|staff)|staff|employees|doctors?|teachers?)\b/i;
+/** Words for the people who will use it. AI must quote one before it can name an audience. */
+export const PEOPLE = /\b(?:(?:our|my|the|new|existing|local|regular) ){0,2}(?:customers?|clients?|patients?|students?|parents?|tenants?|guests?|diners?|visitors?|members?|volunteers?|donors?|patrons?|buyers?|shoppers?|(?:sales|support|office|front[- ]desk) (?:team|staff)|staff|employees|doctors?|teachers?)\b/i;
 
 export function detectAudience(clauses: Clause[]): Hit[] {
   let fallback: Hit | undefined;

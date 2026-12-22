@@ -38,6 +38,12 @@ describe("checking AI output", () => {
     expect(a.points.find((p) => p.field === "budget")!.status).toBe("unclear");
     expect(a.points.filter((p) => p.field === "deadline")).toMatchObject([{ source: "rules", status: "unclear" }]);
   });
+  it("doesn't accept a product as the audience", () => {
+    const audience = (text: string, quote: string) =>
+      mergeAi(analyzeRequest(text), { points: [point({ field: "audience", quote })], vague: [] }).points.find((p) => p.field === "audience")!;
+    expect(audience("We need an online store for shoes.", "shoes").status).toBe("missing");
+    expect(audience("We need an online store for new mothers.", "new mothers")).toMatchObject({ status: "confirmed", source: "ai" });
+  });
   it("drops vague terms that aren't in the request", () => {
     const a = mergeAi(analyzeRequest(TEXT), { points: [], vague: [{ quote: "luxurious", why: "x" }, { quote: "loyalty club", why: "Not defined." }] });
     expect(a.vague.map((v) => v.quote)).toEqual(["loyalty club", "quickly"]);

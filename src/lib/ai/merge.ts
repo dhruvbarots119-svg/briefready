@@ -1,4 +1,4 @@
-import { firmness } from "../engine/detectors";
+import { firmness, PEOPLE } from "../engine/detectors";
 import { FIELD, FIELDS } from "../engine/fields";
 import { findQuote, splitClauses } from "../engine/text";
 import type { Analysis, FieldId, Point } from "../engine/types";
@@ -8,6 +8,8 @@ import type { AiOutput } from "../schema";
 const RULES_ONLY: FieldId[] = ["deadline", "budget"];
 /** Words that name a thing. AI sometimes calls these vague, and they aren't. */
 const PLAIN_NOUN = /^(?:(?:a|an|the|my|our) )?(?:shop|store|website|site|web ?page|app|system|platform|business|company|startup|studio|clinic|school|restaurant|cafe|bakery|customers?|users?|members?|clients?|products?|menu|photos?|budget|deadline)$/i;
+/** Audience words beyond the ones the rules look for. */
+const AUDIENCE = /\b(?:people|users?|everyone|anyone|kids?|child(?:ren)?|teen(?:ager)?s?|adults?|m[ae]n|wom[ae]n|mothers?|mums?|moms?|dads?|fathers?|famil(?:y|ies)|couples?|brides?|seniors?|elderly|owners?|professionals?|freelancers?|founders?|farmers?|drivers?|players?|fans?|readers?|learners?|travell?ers?|tourists?|residents?|locals?|beginners?|collectors?|lovers|enthusiasts?|businesses|companies|schools|startups|shops)\b/i;
 /** Fields that hold many separate items, where AI may add ones the rules missed. */
 const LISTS: FieldId[] = ["features", "integrations"];
 
@@ -32,6 +34,9 @@ export function mergeAi(base: Analysis, ai: AiOutput): Analysis {
     const start = findQuote(base.request, item.quote);
     const proven = start !== -1;
     if (proven && overlaps(start, item.quote.length, item.field)) return;
+
+    // "An online store for shoes" doesn't say who will buy them.
+    if (proven && item.field === "audience" && !PEOPLE.test(item.quote) && !AUDIENCE.test(item.quote)) return;
 
     let status: Point["status"] = proven ? item.status : "unclear";
     let note = proven ? item.note || "Found by AI and checked against the request." : "Suggested by AI, but no matching wording was found in the request.";

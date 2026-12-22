@@ -33,4 +33,22 @@ const SAMPLE_ANSWERS: Record<Question["field"], string> = {
   hosting: "We own the domain, please set up hosting", exclusions: "No blog for now", goal: "Take 20 orders a week online instead of by phone",
   audience: "Local customers ordering on their phones", design: "Something like theobroma.in, I like the big photos", extra: "Happy to go with what you suggest",
 };
-export const sampleReply = (questions: Question[]) => questions.map((q, i) => `${i + 1}. ${SAMPLE_ANSWERS[q.field]}`).join("\n");
+type Answers = Partial<typeof SAMPLE_ANSWERS>;
+const CLINIC: Answers = {
+  deadline: "15 February 2027", features: "Book, cancel and reschedule appointments", pages: "Home, therapists, booking and contact",
+  project: "A web app", payments: "UPI through Razorpay", budget: "₹80,000",
+  content: "Our receptionist will send everything by 10 January 2027", done: "When a patient can book without calling us", decider: "Dr. Mehta approves everything",
+  exclusions: "No mobile app for now", goal: "Cut missed calls to fewer than 5 a week", audience: "Our patients, mostly on their phones",
+  design: "Something like practo.com, I like the clear booking steps",
+};
+const CRM: Answers = {
+  deadline: "31 March 2027", features: "Import contacts from Excel and show monthly reports", pages: "Login, contacts, deals and reports",
+  project: "A web app", budget: "₹5,00,000", payments: "No online payments", integrations: "Zoho Books",
+  content: "Our sales manager will send everything by 15 January 2027", done: "When all 12 sales staff have moved off the old CRM", decider: "Our sales director approves everything",
+  hosting: "We own the domain, please set up hosting", exclusions: "No mobile app for now", goal: "Cut time spent on reports to 1 hour a week", audience: "Our 12 sales staff",
+  design: "Something like pipedrive.com, I like the simple deal board",
+};
+export function sampleReply(questions: Question[], request = "") {
+  const answers = { ...SAMPLE_ANSWERS, ...(/\bclinic\b/i.test(request) ? CLINIC : /\bcrm\b/i.test(request) ? CRM : {}) };
+  return questions.map((q, i) => `${i + 1}. ${answers[q.field]}`).join("\n");
+}

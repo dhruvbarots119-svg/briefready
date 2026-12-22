@@ -22,7 +22,7 @@ const HEDGE =
 const CURRENT =
   /\b(currently|right now|at the moment|presently|at present|nowadays|these days|used to|today (?:we|our|customers|people|they|everyone)|so far|we keep (?:losing|missing|getting))\b/i;
 const INTENT =
-  /\b(want|wants|need|needs|needed|should|must|can|able to|let|lets|allow|allows|include|includes|including|add|build|create|make|design|develop|require|required|requires|requirements?|would like|i'd like|we'd like|please|looking for|has to|have to|so that|features?|with|redesign|rebuild|set up|replace|support|supports|will|chahiye|chaiye|banana hai|banwana hai|bana do|bana de|banao)\b/i;
+  /\b(want|wants|wanna|ned|shud|shld|plz|pls|need|needs|needed|should|must|can|able to|let|lets|allow|allows|include|includes|including|add|build|create|make|design|develop|require|required|requires|requirements?|would like|i'd like|we'd like|please|looking for|has to|have to|so that|features?|with|redesign|rebuild|set up|replace|support|supports|will|chahiye|chaiye|banana hai|banwana hai|bana do|bana de|banao)\b/i;
 const EXCLUDE =
   /\b(no need (?:for|to)|(?:do not|don't|doesn't|does not|won't|will not) (?:need|want|require|include|have to have)|not (?:needed|required|included)|without|skip|exclude|leave out|no (?!idea|way|one|clue|preference|budget|longer|matter|doubt|more|later|less|problem|need|real|proper|fixed|deadline|rush))\b/i;
 const NEGATION = /\b(no|not(?! (?:only|just))|never|none|nothing|can't|cannot|don't|doesn't|isn't|aren't|won't|nobody|no one)\b/i;

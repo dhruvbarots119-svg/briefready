@@ -57,7 +57,7 @@ describe("free-text replies", () => {
 
 it("never quotes anything the client didn't write, and never repeats an id", () => {
   for (const text of [...GHOSTS, ...SAMPLES.map((s) => s.text)]) {
-    const a = analyzeRequest(text), qs = buildQuestions(a.points, a.vague), reply = sampleReply(qs), r = readReply(reply, qs, a.points);
+    const a = analyzeRequest(text), qs = buildQuestions(a.points, a.vague), reply = sampleReply(qs, text), r = readReply(reply, qs, a.points);
     for (const p of r.points) if (p.source === "reply") expect(reply).toContain(p.quote);
     expect(new Set(r.points.map((p) => p.id)).size).toBe(r.points.length);
     const open = (points: Point[]) => fieldStatuses(points).filter((d) => d.status !== "confirmed").length;

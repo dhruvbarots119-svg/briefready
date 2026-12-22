@@ -112,7 +112,7 @@ export function Conversation({ doc, patch, active, onPoint, onBrief }: Props) {
         </Message>
       )}
 
-      {!finished && <ReplyBox key={doc.rounds.length} ready={doc.waiting} onSend={receive} sample={doc.example ? () => sampleReply(doc.asked ?? questions) : undefined} />}
+      {!finished && <ReplyBox key={doc.rounds.length} ready={doc.waiting} onSend={receive} sample={doc.example ? () => sampleReply(doc.asked ?? questions, doc.request) : undefined} />}
     </section>
   );
 }

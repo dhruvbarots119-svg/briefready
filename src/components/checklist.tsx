@@ -41,7 +41,7 @@ export function Said({ doc, patch, active, onActive, onPoint }: Shared & { onPoi
       ) : (
         <ul className="mt-1 space-y-2">
           <li className="flex gap-3"><Bullet tone="ink" /><span className="text-lg font-medium tracking-[-0.01em]">{s.wants}</span></li>
-          {s.clear.length > 0 && <li className="flex gap-3"><Bullet tone="ink" /><span><b className="font-medium">They told you</b> {s.clear.join(". ")}.</span></li>}
+          {s.clear.length > 0 && <li className="flex gap-3"><Bullet tone="ink" /><span><b className="font-medium">They told you</b> {s.clear.join("; ")}.</span></li>}
           {s.unclear.length > 0 && <li className="flex gap-3"><Bullet tone="mark" /><span><b className="font-medium">They hinted at</b> {s.unclear.map((u) => `${PLAIN[u.field]}${u.quote ? ` (“${u.quote}”)` : ""}`).join(", ")}, <b className="font-medium">but didn’t pin it down.</b></span></li>}
           {s.missing.length > 0 && <li className="flex gap-3"><Bullet tone="none" /><span><b className="font-medium">They didn’t mention</b> {s.missing.map((f) => PLAIN[f]).join(", ")}.</span></li>}
         </ul>

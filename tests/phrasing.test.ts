@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { analyzeRequest } from "@/lib/engine/analyze";
-import { fieldStatuses } from "@/lib/engine/outputs";
+import { buildQuestions, fieldStatuses } from "@/lib/engine/outputs";
+import { SAMPLES, sampleReply } from "@/lib/samples";
 
 const status = (text: string) => Object.fromEntries(fieldStatuses(analyzeRequest(text).points).map((d) => [d.field, d.status]));
 
@@ -31,5 +32,22 @@ describe("everyday phrasing", () => {
     const b = analyzeRequest("We need an app. We do not have a budget yet.").points.find((p) => p.field === "budget")!;
     expect(b.status).toBe("unclear");
     expect(b.quote).toContain("do not have a budget");
+  });
+});
+
+describe("misspelled requests", () => {
+  it("still reads what is being asked for", () => {
+    const p = analyzeRequest("i ned a webiste for my gym").points.find((x) => x.field === "project")!;
+    expect(p).toMatchObject({ status: "confirmed", detail: "Website", quote: "webiste" });
+  });
+});
+
+describe("sample replies", () => {
+  it("answer the sample they belong to", () => {
+    for (const s of SAMPLES.filter((x) => x.id === "booking" || x.id === "crm")) {
+      const a = analyzeRequest(s.text);
+      const reply = sampleReply(buildQuestions(a.points, a.vague), s.text);
+      expect(reply).not.toMatch(/cake|menu|theobroma|sister|order/i);
+    }
   });
 });
